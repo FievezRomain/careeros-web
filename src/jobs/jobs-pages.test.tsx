@@ -167,3 +167,30 @@ it("shows no recommendation message for the empty personalized view", async () =
     await screen.findByText("No recommendations on this page."),
   ).not.toBeNull();
 });
+
+it("shows the required and confirmed duration for a hard eligibility conflict", async () => {
+  const quantified: Recommendation = {
+    ...match,
+    match: {
+      ...match.match,
+      findings: match.match.findings.map((finding) => ({
+        ...finding,
+        statement: "Python: at least five years of experience.",
+        qualification: {
+          unit: "experience_months",
+          required: 60,
+          confirmed: 24,
+        },
+      })),
+    },
+  };
+  open(`/app/jobs/${offer.opportunityId}`, {
+    getRecommendation: () => Promise.resolve(quantified),
+  });
+  expect(await screen.findByText("Hard eligibility conflict")).toBeTruthy();
+  expect(
+    screen.getByText(
+      /Required 60 months of experience\. Profile confirms 24 months of experience\./,
+    ),
+  ).toBeTruthy();
+});

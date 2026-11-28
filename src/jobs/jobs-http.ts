@@ -6,6 +6,26 @@ import { JobsError, type JobsPort } from "./jobs-context";
 const uuid = z.uuid();
 const sourceAccess = z.enum(["full_text", "external_to_verify"]);
 const score = z.number().int().min(0).max(100);
+const level = z.number().int().min(0).max(5);
+const months = z.number().int().min(0).max(1200);
+const cefr = z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]);
+const qualification = z.discriminatedUnion("unit", [
+  z.object({
+    unit: z.literal("level"),
+    required: level,
+    confirmed: level.nullable(),
+  }),
+  z.object({
+    unit: z.literal("experience_months"),
+    required: months,
+    confirmed: months.nullable(),
+  }),
+  z.object({
+    unit: z.literal("cefr"),
+    required: cefr,
+    confirmed: cefr.nullable(),
+  }),
+]);
 const finding = z.object({
   requirementId: uuid,
   statement: z.string(),
@@ -13,6 +33,7 @@ const finding = z.object({
   factId: uuid.nullable(),
   minimumLevel: z.number().int().min(0).max(5),
   confirmedLevel: z.number().int().min(0).max(5).nullable(),
+  qualification: qualification.optional(),
   weight: z.union([z.literal(1), z.literal(2)]),
   earnedWeight: z.number().min(0).max(2).nullable(),
 });
