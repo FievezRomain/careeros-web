@@ -61,6 +61,8 @@ The match explanation appears only when the evaluation uses the displayed
 version. The service supplies the score, evidence, uncertainty and eligibility
 reason. The browser keeps the access token in the HTTP adapter and validates
 each response before rendering. Denied requests display a generic error.
+Explicit qualification findings display the required and confirmed values in
+months of experience, skill level or CEFR, alongside any hard conflict.
 
 ## Resume preview and approval
 

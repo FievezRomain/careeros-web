@@ -30,6 +30,41 @@ const uncertainties = {
   external_to_verify: "The external source still requires verification.",
 };
 
+type Finding = Recommendation["match"]["findings"][number];
+type Qualification = NonNullable<Finding["qualification"]>;
+
+function qualificationLabel(
+  unit: Qualification["unit"],
+  value: number | string,
+) {
+  if (unit === "experience_months") {
+    return value === 1
+      ? "1 month of experience"
+      : `${String(value)} months of experience`;
+  }
+  return unit === "cefr" ? `CEFR ${String(value)}` : `level ${String(value)}/5`;
+}
+
+function requiredEvidence(finding: Finding) {
+  const qualification = finding.qualification;
+  if (qualification) {
+    const required = qualificationLabel(
+      qualification.unit,
+      qualification.required,
+    );
+    const confirmed =
+      qualification.confirmed === null
+        ? "The profile value needs confirmation."
+        : `Profile confirms ${qualificationLabel(qualification.unit, qualification.confirmed)}.`;
+    return `Required ${required}. ${confirmed}`;
+  }
+  const confirmed =
+    finding.confirmedLevel === null
+      ? "No confirmed profile level."
+      : `Confirmed profile level ${String(finding.confirmedLevel)}.`;
+  return `Required level ${String(finding.minimumLevel)}. ${confirmed}`;
+}
+
 export function MatchExplanation({
   recommendation,
 }: {
@@ -71,11 +106,7 @@ export function MatchExplanation({
                 <p className="error-message">Hard eligibility conflict</p>
               )}
               <p>
-                Required level {finding.minimumLevel}.{" "}
-                {finding.confirmedLevel === null
-                  ? "No confirmed profile level."
-                  : `Confirmed profile level ${String(finding.confirmedLevel)}.`}{" "}
-                Weight {finding.weight}.{" "}
+                {requiredEvidence(finding)} Weight {finding.weight}.{" "}
                 {finding.earnedWeight === null
                   ? "Excluded from the score."
                   : `Contribution ${String(finding.earnedWeight)}.`}
