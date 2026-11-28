@@ -136,6 +136,7 @@ describe("oidcSettings", () => {
     expect(settings.stateStore).toBeInstanceOf(WebStorageStateStore);
     expect(settings.automaticSilentRenew).toBe(false);
     expect(settings.scope).toContain("profile:read profile:write");
+    expect(settings.scope?.split(" ")).toContain("ats:extractions:read");
     expect(settings).not.toHaveProperty("client_secret");
   });
 });

@@ -76,6 +76,18 @@ The browser calls the resume API through `/api/resume` by default or
 `resume:versions:read`, `resume:versions:write` and
 `resume:versions:approve` in the identity provider.
 
+The review can assess its PDF with the ATS service. The browser calls the
+versioned structure and relevance endpoints through `/api/ats` or
+`VITE_ATS_API_BASE_URL` using `ats:extractions:read`, `resume:versions:read`
+and `matching:recommendations:read`. It checks the resume version, artifact
+digest and pinned offer before displaying findings. Qualification evidence
+also requires the pinned profile snapshot and current source facts.
+
+The view shows the technical document score, source-quoted wording and
+qualification findings with their own evidence. Inconclusive and unavailable
+results keep the PDF accessible. Regenerating opens a new version with an
+independent assessment and approval.
+
 ## Contract rules
 
 - APIs and events are versioned.

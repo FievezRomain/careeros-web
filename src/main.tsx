@@ -10,6 +10,7 @@ import { JobsContext } from "./jobs/jobs-context";
 import { HttpJobs } from "./jobs/jobs-http";
 import { ProfileProvider } from "./profile/profile-provider";
 import { HttpProfile } from "./profile/profile-http";
+import { AtsContext, HttpAts } from "./resume/ats-client";
 import { HttpResumes, ResumeContext } from "./resume/resume-client";
 import "./styles.css";
 
@@ -29,6 +30,10 @@ const resumes = new HttpResumes(
   environment.VITE_RESUME_API_BASE_URL ?? "/api/resume",
   session,
 );
+const ats = new HttpAts(
+  environment.VITE_ATS_API_BASE_URL ?? "/api/ats",
+  session,
+);
 
 createRoot(root).render(
   <StrictMode>
@@ -36,7 +41,9 @@ createRoot(root).render(
       <ProfileProvider profilePort={profile}>
         <JobsContext.Provider value={jobs}>
           <ResumeContext.Provider value={resumes}>
-            <RouterProvider router={router} />
+            <AtsContext.Provider value={ats}>
+              <RouterProvider router={router} />
+            </AtsContext.Provider>
           </ResumeContext.Provider>
         </JobsContext.Provider>
       </ProfileProvider>
