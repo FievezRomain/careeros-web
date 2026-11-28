@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../auth/auth-context";
 import type { RecommendationSummary } from "../jobs/jobs-http";
+import { AtsReport } from "./ats-report";
 import {
   pinsSchema,
   ResumeContext,
@@ -209,6 +210,7 @@ function Review({
           key,
           request.signal,
         );
+        if (version.version <= number) throw new ResumeError("unavailable");
         if (!request.signal.aborted) await navigate(resumeUrl(version));
       }
     } catch (failure) {
@@ -253,6 +255,13 @@ function Review({
           Download preview
         </a>
       </p>
+      {pdf && (
+        <AtsReport
+          key={pdf.sha256}
+          version={review.version}
+          current={review.current}
+        />
+      )}
       {review.approval && (
         <p role="status">
           {review.eligibleForPackage

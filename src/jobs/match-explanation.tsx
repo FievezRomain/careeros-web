@@ -1,4 +1,5 @@
 import type { Recommendation } from "./jobs-http";
+import { qualificationLabel } from "./qualification-label";
 
 const reasons: Record<Recommendation["reason"], string> = {
   qualified: "Meets your current search criteria.",
@@ -31,19 +32,6 @@ const uncertainties = {
 };
 
 type Finding = Recommendation["match"]["findings"][number];
-type Qualification = NonNullable<Finding["qualification"]>;
-
-function qualificationLabel(
-  unit: Qualification["unit"],
-  value: number | string,
-) {
-  if (unit === "experience_months") {
-    return value === 1
-      ? "1 month of experience"
-      : `${String(value)} months of experience`;
-  }
-  return unit === "cefr" ? `CEFR ${String(value)}` : `level ${String(value)}/5`;
-}
 
 function requiredEvidence(finding: Finding) {
   const qualification = finding.qualification;

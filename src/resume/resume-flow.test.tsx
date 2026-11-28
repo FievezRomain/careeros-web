@@ -7,6 +7,7 @@ import { routes } from "../app/router";
 import { AuthProvider } from "../auth/auth-provider";
 import { JobsContext, type JobsPort } from "../jobs/jobs-context";
 import type { Job, Recommendation } from "../jobs/jobs-http";
+import { AtsContext, HttpAts } from "./ats-client";
 import { HttpResumes, ResumeContext } from "./resume-client";
 
 const pins = {
@@ -82,7 +83,12 @@ const recommendation: Recommendation = {
   },
 };
 
-function open(path: string, fetchPort: typeof fetch, match = recommendation) {
+function open(
+  path: string,
+  fetchPort: typeof fetch,
+  match = recommendation,
+  atsFetch?: typeof fetch,
+) {
   const jobs: JobsPort = {
     listJobs: () =>
       Promise.resolve({ items: [], page: 1, pageSize: 20, total: 0 }),
@@ -95,6 +101,13 @@ function open(path: string, fetchPort: typeof fetch, match = recommendation) {
     { getAccessToken: () => Promise.resolve("synthetic-token") },
     fetchPort,
   );
+  const ats = atsFetch
+    ? new HttpAts(
+        atsBase,
+        { getAccessToken: () => Promise.resolve("synthetic-token") },
+        atsFetch,
+      )
+    : null;
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const revoke = vi.fn();
   vi.stubGlobal(
@@ -123,7 +136,9 @@ function open(path: string, fetchPort: typeof fetch, match = recommendation) {
       >
         <JobsContext.Provider value={jobs}>
           <ResumeContext.Provider value={client}>
-            <RouterProvider router={router} />
+            <AtsContext.Provider value={ats}>
+              <RouterProvider router={router} />
+            </AtsContext.Provider>
           </ResumeContext.Provider>
         </JobsContext.Provider>
       </AuthProvider>,
@@ -332,4 +347,300 @@ it("regenerates a new version and requires a separate approval", async () => {
   const key = new Headers(create?.headers).get("Idempotency-Key");
   expect(key).toBeTruthy();
   expect(key).not.toBe(pins.evaluationId);
+});
+
+const atsBase = "https://ats.example.invalid";
+const artifactPath = `/v1/resumes/${version.resumeId}/versions/1/artifacts/pdf`;
+const artifact = {
+  resumeId: version.resumeId,
+  version: 1,
+  format: "pdf",
+  artifactSha256: digest,
+  extractorVersion: "text-v1",
+};
+const structure = {
+  ...artifact,
+  status: "evaluated",
+  rubricVersion: "structure-v1",
+  scoreScope: "careeros_document_structure",
+  technicalScore: 75,
+  checks: [
+    {
+      ruleId: "experience_dates",
+      label: "Experience dates",
+      status: "needs_attention",
+      line: 3,
+      correction: "Include a four-digit year.",
+    },
+    {
+      ruleId: "text_integrity",
+      label: "Readable text",
+      status: "passed",
+      line: null,
+      correction: null,
+    },
+  ],
+};
+const offerEvidence = {
+  ...artifact,
+  opportunityGroupId: pins.groupId,
+  opportunityVersionId: pins.opportunityVersionId,
+  relevanceVersion: "mentions-v1",
+  limitation: "Employers decide eligibility and interview outcomes.",
+};
+const assessment = {
+  status: "evaluated",
+  evaluationId: pins.evaluationId,
+  profileSnapshotId: pins.profileSnapshotId,
+  findings: [
+    {
+      requirementId: pins.recommendationId,
+      statement: "Minimum experience",
+      unit: "experience_months",
+      required: 24,
+      confirmed: 1,
+      severity: "error",
+      status: "not_met",
+      factId: pins.evaluationId,
+    },
+    {
+      requirementId: pins.groupId,
+      statement: "English",
+      unit: "cefr",
+      required: "B2",
+      confirmed: null,
+      severity: "warning",
+      status: "unknown",
+      factId: null,
+    },
+    {
+      requirementId: pins.opportunityVersionId,
+      statement: "Skill level",
+      unit: "level",
+      required: 3,
+      confirmed: 4,
+      severity: "info",
+      status: "met",
+      factId: pins.evaluationId,
+    },
+  ],
+};
+const relevance = {
+  ...offerEvidence,
+  status: "evaluated",
+  requirementExtractorVersion: "requirements-v1",
+  requirementsSha256: digest,
+  requirementsStatus: "partial",
+  findings: [
+    {
+      requirement: {
+        requirementId: requirement.requirementId,
+        description: "Python",
+        evidence: ["Offer mentions Python."],
+      },
+      ruleId: "source_term_mention",
+      status: "mentioned",
+      resumeEvidence: {
+        line: 2,
+        matchedText: "Python",
+        excerpt: "Built Python tools.",
+      },
+      correction: null,
+    },
+    {
+      requirement: {
+        requirementId: pins.groupId,
+        description: "Rust",
+        evidence: ["Offer mentions Rust."],
+      },
+      ruleId: "source_term_mention",
+      status: "not_mentioned",
+      resumeEvidence: null,
+      correction: "Add this term if you have confirmed experience.",
+    },
+  ],
+  qualificationAssessment: assessment,
+};
+
+function openAts({
+  structureResult = Response.json(structure),
+  relevanceResult = Response.json(relevance),
+  current = true,
+}: {
+  structureResult?: Response;
+  relevanceResult?: Response;
+  current?: boolean;
+} = {}) {
+  const http = vi.fn<typeof fetch>((url) =>
+    Promise.resolve(
+      url === `${versionPath}/review`
+        ? Response.json({ ...currentReview, current })
+        : pdf(),
+    ),
+  );
+  const ats = vi.fn<typeof fetch>((url) =>
+    Promise.resolve(
+      url === `${atsBase}${artifactPath}/structure`
+        ? structureResult.clone()
+        : relevanceResult.clone(),
+    ),
+  );
+  open(reviewRoute, http, recommendation, ats);
+  return ats;
+}
+
+async function runAts() {
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Run ATS checks" }),
+  );
+}
+
+it("loads exact ATS reports and displays evidence, qualifications and corrections", async () => {
+  const ats = openAts();
+  expect(await screen.findByTitle("Resume PDF preview")).toBeTruthy();
+  expect(ats).not.toHaveBeenCalled();
+  await runAts();
+  expect(
+    await screen.findByText("75/100 CareerOS technical score"),
+  ).toBeTruthy();
+  for (const message of [
+    "Include a four-digit year.",
+    "Document scope",
+    "Offer mentions Python.",
+    "Built Python tools.",
+    "Add this term if you have confirmed experience.",
+    "Some offer requirements could not be verified.",
+    "Eligibility error",
+    "Profile confirms 1 month of experience.",
+    "Warning",
+    "Profile value needs confirmation.",
+    "Requirement met",
+    "Profile confirms level 4/5.",
+  ]) {
+    expect(screen.getByText(message, { exact: false })).toBeTruthy();
+  }
+  expect(ats).toHaveBeenCalledTimes(2);
+  expect(ats.mock.calls[1]?.[0]).toBe(
+    `${atsBase}${artifactPath}/relevance?opportunityGroupId=${pins.groupId}&opportunityVersionId=${pins.opportunityVersionId}`,
+  );
+  expect(
+    new Headers(ats.mock.calls[1]?.[1]?.headers).get("Authorization"),
+  ).toBe("Bearer synthetic-token");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Run ATS checks again" }),
+  );
+  expect(
+    await screen.findByText("75/100 CareerOS technical score"),
+  ).toBeTruthy();
+  expect(ats).toHaveBeenCalledTimes(4);
+});
+
+it.each([
+  [403, "ATS report access was denied."],
+  [404, "The PDF or offer evidence is unavailable to you."],
+  [503, "The ATS report could not be loaded. You can retry."],
+] as const)(
+  "exposes an ATS %s without displaying provider payloads",
+  async (status, message) => {
+    openAts({
+      relevanceResult: Response.json(
+        { detail: "private provider details" },
+        { status },
+      ),
+    });
+    await runAts();
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByText("75/100 CareerOS technical score")).toBeTruthy();
+    expect(screen.queryByText("private provider details")).toBeNull();
+  },
+);
+
+it("shows inconclusive results with their independent reasons", async () => {
+  openAts({
+    structureResult: Response.json({
+      ...artifact,
+      rubricVersion: "structure-v1",
+      status: "inconclusive",
+      reason: "no_text",
+    }),
+    relevanceResult: Response.json({
+      ...offerEvidence,
+      status: "inconclusive",
+      reason: "offer_version_changed",
+    }),
+  });
+  await runAts();
+  expect(await screen.findByText(/No text could be extracted/)).toBeTruthy();
+  expect(screen.getByText(/The offer version changed/)).toBeTruthy();
+  expect(screen.queryByText(/technical score/)).toBeNull();
+});
+
+it.each([
+  [undefined, "Qualification evidence is unavailable for this version."],
+  [
+    { status: "offer_version_changed" },
+    "The offer version changed. Refresh your recommendations.",
+  ],
+  [
+    { ...assessment, profileSnapshotId: pins.evaluationId },
+    "Refresh your recommendations to check qualifications against current profile facts.",
+  ],
+  [
+    { ...assessment, findings: [] },
+    "No explicit qualification minimum was available to check.",
+  ],
+] as const)(
+  "shows the qualification evidence status for %j",
+  async (qualificationAssessment, message) => {
+    openAts({
+      relevanceResult: Response.json({
+        ...relevance,
+        requirementsStatus: "extracted",
+        qualificationAssessment,
+      }),
+    });
+    await runAts();
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.queryByText("Eligibility error")).toBeNull();
+  },
+);
+
+it("keeps wording visible while suppressing eligibility findings on a historical review", async () => {
+  openAts({ current: false });
+  await runAts();
+  expect(await screen.findByText("Offer mentions Python.")).toBeTruthy();
+  expect(
+    screen.getByText(/check qualifications against current profile facts/),
+  ).toBeTruthy();
+  expect(screen.queryByText("Eligibility error")).toBeNull();
+});
+
+it("discards a report for a different artifact or offer", async () => {
+  openAts({
+    structureResult: Response.json({
+      ...structure,
+      artifactSha256: "e".repeat(64),
+    }),
+    relevanceResult: Response.json({
+      ...relevance,
+      opportunityVersionId: pins.evaluationId,
+    }),
+  });
+  await runAts();
+  expect(
+    await screen.findAllByText(/ATS report could not be loaded/),
+  ).toHaveLength(2);
+  expect(screen.queryByText(/technical score/)).toBeNull();
+  expect(screen.queryByText("Eligibility error")).toBeNull();
+});
+
+it("validates successful ATS payloads before rendering them", async () => {
+  openAts({
+    relevanceResult: Response.json({ ...relevance, findings: ["invalid"] }),
+  });
+  await runAts();
+  expect(
+    await screen.findByText(/ATS report could not be loaded/),
+  ).toBeTruthy();
+  expect(screen.queryByText("Eligibility error")).toBeNull();
 });
