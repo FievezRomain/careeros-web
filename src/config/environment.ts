@@ -11,6 +11,7 @@ const environmentSchema = z.object({
   VITE_RESUME_API_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   VITE_ATS_API_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   VITE_APPLICATION_API_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  VITE_ANALYTICS_API_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
 });
 
 export type WebEnvironment = Readonly<z.infer<typeof environmentSchema>>;

@@ -37,6 +37,10 @@ The Jobs views require the OIDC scopes `jobs:read` and
 the same-origin gateway and strip each prefix. For browser-accessible service
 gateways, set `VITE_JOB_API_BASE_URL` and `VITE_MATCHING_API_BASE_URL`.
 
+Analytics uses the same-origin `/api/analytics` gateway or an explicit
+`VITE_ANALYTICS_API_BASE_URL`. Grant `analytics:funnel:read` by default in authorized access tokens for the Web
+client before deploying the dashboard.
+
 Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:coverage` and
 `npm run build` before review.
 
