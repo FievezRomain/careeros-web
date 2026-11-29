@@ -2,6 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
+import {
+  ApplicationContext,
+  HttpApplications,
+} from "./application/application-client";
 import { AuthProvider } from "./auth/auth-provider";
 import { OidcSession } from "./auth/oidc-session";
 import { createAppRouter } from "./app/router";
@@ -30,6 +34,10 @@ const resumes = new HttpResumes(
   environment.VITE_RESUME_API_BASE_URL ?? "/api/resume",
   session,
 );
+const applications = new HttpApplications(
+  environment.VITE_APPLICATION_API_BASE_URL ?? "/api/applications",
+  session,
+);
 const ats = new HttpAts(
   environment.VITE_ATS_API_BASE_URL ?? "/api/ats",
   session,
@@ -42,7 +50,9 @@ createRoot(root).render(
         <JobsContext.Provider value={jobs}>
           <ResumeContext.Provider value={resumes}>
             <AtsContext.Provider value={ats}>
-              <RouterProvider router={router} />
+              <ApplicationContext.Provider value={applications}>
+                <RouterProvider router={router} />
+              </ApplicationContext.Provider>
             </AtsContext.Provider>
           </ResumeContext.Provider>
         </JobsContext.Provider>

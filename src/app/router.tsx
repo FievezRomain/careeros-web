@@ -6,6 +6,10 @@ import {
 
 import { AppShell } from "./app-shell";
 import {
+  ApplicationPage,
+  ApplicationsPage,
+} from "../application/application-pages";
+import {
   AuthCallbackPage,
   NotFoundPage,
   OverviewPage,
@@ -50,15 +54,8 @@ export const routes: RouteObject[] = [
               />
             ),
           },
-          {
-            path: "applications",
-            element: (
-              <PlaceholderPage
-                title="Applications"
-                detail="Your approval-first application pipeline will appear here."
-              />
-            ),
-          },
+          { path: "applications", element: <ApplicationsPage /> },
+          { path: "applications/:id", element: <ApplicationPage /> },
         ],
       },
     ],

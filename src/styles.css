@@ -490,6 +490,73 @@ a {
 .job-facts dd {
   margin-left: 0;
 }
+.application-status {
+  display: inline-flex;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  background: #eaf0eb;
+  color: #2d503d;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.application-status[data-status="offer"],
+.application-status[data-status="interview"] {
+  background: #d8efe1;
+  color: #194a35;
+}
+.application-status[data-status="rejected"],
+.application-status[data-status="withdrawn"],
+.application-status[data-status="archived"] {
+  background: #eeece7;
+  color: #514d44;
+}
+.application-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+.application-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+.application-form select,
+.application-form textarea {
+  max-width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #aebbb2;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.application-form textarea {
+  min-height: 4rem;
+  width: min(23rem, 100%);
+}
+.application-history {
+  display: grid;
+  gap: 0.85rem;
+  padding-inline-start: 1.3rem;
+}
+.application-history li + li {
+  border-top: 1px solid #d9ded5;
+  padding-top: 0.85rem;
+}
+.application-history span {
+  display: block;
+  margin-top: 0.25rem;
+  color: #52615b;
+}
+.application-history p {
+  margin: 0.3rem 0 0;
+  white-space: pre-wrap;
+}
+.application-receipt {
+  border-left: 3px solid #4a8265;
+  padding-inline-start: 0.85rem;
+}
 .job-score {
   color: #1d563f;
   font-size: 1.65rem;

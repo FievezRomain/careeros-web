@@ -28,8 +28,7 @@ messages without logging authorization responses.
 
 All `/app` routes are children of one authentication guard. The guard renders no private shell
 while restoration is pending, redirects anonymous sessions to `/sign-in` with a validated local
-return path, and fails closed when restoration errors. Resumes and Applications remain
-protected placeholders until their dedicated stories land.
+return path, and fails closed when restoration errors.
 
 ## Profile onboarding and editor
 
@@ -87,6 +86,24 @@ The view shows the technical document score, source-quoted wording and
 qualification findings with their own evidence. Inconclusive and unavailable
 results keep the PDF accessible. Regenerating opens a new version with an
 independent assessment and approval.
+
+## Application pipeline
+
+The protected pipeline lists owned applications with their status and
+pinned offer. From an offer or a current approved Resume PDF, the person
+can select an existing application for that version or create a draft.
+A duplicate requires an explicit choice to create a separate application.
+
+The detail allows a separate approval of the exact Resume PDF and pinned
+offer and opens the resulting receipt. The status editor records a manual
+submission only after the person confirms they already submitted through
+the employer's channel. Corrections link to the prior history entry.
+Explicit reopening starts a new draft phase.
+
+The browser calls the Application API through `/api/applications` or
+`VITE_APPLICATION_API_BASE_URL`, using `applications:read`,
+`applications:write` and `applications:approve` alongside the existing
+Job, Resume and Profile scopes.
 
 ## Contract rules
 

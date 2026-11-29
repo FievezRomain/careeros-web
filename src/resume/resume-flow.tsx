@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../auth/auth-context";
+import { pipelineLink } from "../application/application-navigation";
 import type { RecommendationSummary } from "../jobs/jobs-http";
 import { AtsReport } from "./ats-report";
 import {
@@ -269,6 +270,25 @@ function Review({
             : "This version has a historical approval."}
         </p>
       )}
+      {review.current &&
+        review.approval &&
+        review.eligibleForPackage &&
+        pdf && (
+          <p>
+            <Link
+              className="secondary-button"
+              to={pipelineLink(
+                review.version.recommendation.pins.opportunityVersionId,
+                {
+                  id: review.version.resumeId,
+                  version: review.version.version,
+                },
+              )}
+            >
+              Use this PDF in an application
+            </Link>
+          </p>
+        )}
       {review.current && !review.approval && (
         <>
           <label className="checkbox-field">
