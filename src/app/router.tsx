@@ -5,6 +5,7 @@ import {
 } from "react-router-dom";
 
 import { AppShell } from "./app-shell";
+import { AnalyticsPage } from "../analytics/analytics-page";
 import {
   ApplicationPage,
   ApplicationsPage,
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
           },
           { path: "applications", element: <ApplicationsPage /> },
           { path: "applications/:id", element: <ApplicationPage /> },
+          { path: "analytics", element: <AnalyticsPage /> },
         ],
       },
     ],
