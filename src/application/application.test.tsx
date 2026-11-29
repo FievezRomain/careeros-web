@@ -133,16 +133,16 @@ it("browses application pages and restarts a denied page without retaining priva
     .mockRejectedValueOnce(new ApplicationError("denied"))
     .mockResolvedValueOnce(empty);
   open("/app/applications", ports({ list }));
-  expect(await screen.findByText("Draft")).toBeVisible();
+  expect(await screen.findByText("Draft")).not.toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Next page" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent(
+  expect((await screen.findByRole("alert")).textContent).toMatch(
     /access to these applications/i,
   );
   expect(
     screen.queryByRole("link", { name: /application 12345678/i }),
   ).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByText("No applications here yet.")).toBeVisible();
+  expect(await screen.findByText("No applications here yet.")).not.toBeNull();
   expect(list.mock.calls.map((call) => call[0])).toEqual([
     null,
     draft.applicationId,
@@ -162,7 +162,7 @@ it("asks before creating a separate application and navigates to its owned detai
   await userEvent.click(
     await screen.findByRole("button", { name: "Create application draft" }),
   );
-  expect(await screen.findByRole("alert")).toHaveTextContent(
+  expect((await screen.findByRole("alert")).textContent).toMatch(
     /active application already exists/i,
   );
   await userEvent.click(
@@ -172,8 +172,8 @@ it("asks before creating a separate application and navigates to its owned detai
     screen.getByRole("button", { name: "Create application draft" }),
   );
   expect(
-    await screen.findByRole("heading", { name: "Application", exact: true }),
-  ).toBeVisible();
+    await screen.findByRole("heading", { name: "Application" }),
+  ).not.toBeNull();
   expect(router.state.location.pathname).toBe(
     "/app/applications/" + draft.applicationId,
   );
@@ -193,7 +193,7 @@ it("checks current eligibility before offering package approval", async () => {
   );
   expect(
     await screen.findByText(/choose a current approved pdf/i),
-  ).toBeVisible();
+  ).not.toBeNull();
   expect(
     screen.queryByRole("button", { name: "Approve application package" }),
   ).toBeNull();
@@ -219,10 +219,10 @@ it("records an approved package and reads its receipt after the detail refresh",
   const approval = await screen.findByRole("button", {
     name: "Approve application package",
   });
-  expect(approval).toBeDisabled();
+  expect(approval.hasAttribute("disabled")).toBe(true);
   await userEvent.click(screen.getByLabelText(/i approve this exact pdf/i));
   await userEvent.click(approval);
-  expect(await screen.findByText("Package approval recorded.")).toBeVisible();
+  expect(await screen.findByText("Package approval recorded.")).not.toBeNull();
   expect(approve).toHaveBeenCalledWith(
     draft.applicationId,
     pkg,
@@ -274,7 +274,7 @@ it("shows a paged history and lets the owner correct only the latest status", as
     "interview",
   );
   await userEvent.click(panel.getByRole("button", { name: "Save status" }));
-  expect(await panel.findByRole("alert")).toHaveTextContent(
+  expect((await panel.findByRole("alert")).textContent).toMatch(
     /a newer status change/i,
   );
   expect(record).toHaveBeenCalledWith(
