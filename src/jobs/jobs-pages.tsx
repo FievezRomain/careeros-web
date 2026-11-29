@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useParams, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../auth/auth-context";
+import { pipelineLink } from "../application/application-navigation";
 import { ResumeAction } from "../resume/resume-flow";
 import { JobsError, useJobs } from "./jobs-context";
 import {
@@ -297,6 +298,9 @@ function JobDetail({
           <dd>{offer.evidence.unknownFields.join(", ") || "None recorded"}</dd>
         </dl>
       </section>
+      <Link className="secondary-button" to={pipelineLink(offer.opportunityId)}>
+        Track application for this offer
+      </Link>
       <section className="job-panel">
         <h2>Match explanation</h2>
         {match ? (
