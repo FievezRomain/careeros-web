@@ -11,6 +11,7 @@ import {
 import { AuthProvider } from "./auth/auth-provider";
 import { OidcSession } from "./auth/oidc-session";
 import { createAppRouter } from "./app/router";
+import { AccountExportContext } from "./app/account-page";
 import { loadEnvironment } from "./config/environment";
 import { JobsContext } from "./jobs/jobs-context";
 import { HttpJobs } from "./jobs/jobs-http";
@@ -58,7 +59,9 @@ createRoot(root).render(
             <AtsContext.Provider value={ats}>
               <ApplicationContext.Provider value={applications}>
                 <AnalyticsContext.Provider value={analytics}>
-                  <RouterProvider router={router} />
+                  <AccountExportContext.Provider value={session}>
+                    <RouterProvider router={router} />
+                  </AccountExportContext.Provider>
                 </AnalyticsContext.Provider>
               </ApplicationContext.Provider>
             </AtsContext.Provider>

@@ -8,6 +8,7 @@ const navigation = [
   { label: "Jobs", to: "/app/jobs" },
   { label: "Resumes", to: "/app/resumes" },
   { label: "Applications", to: "/app/applications" },
+  { label: "Account", to: "/app/account" },
   { label: "Analytics", to: "/app/analytics" },
 ] as const;
 
