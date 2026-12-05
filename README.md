@@ -44,6 +44,22 @@ client before deploying the dashboard.
 Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run test:coverage` and
 `npm run build` before review.
 
+## Container configuration
+
+The published image reads `CAREEROS_OIDC_ISSUER` and `CAREEROS_WEB_OIDC_CLIENT_ID`
+when the container starts. These values are public. The callback, logout
+and Profile URLs default to the browser's origin and can be overridden with
+`CAREEROS_WEB_OIDC_REDIRECT_URI`, `CAREEROS_WEB_OIDC_POST_LOGOUT_REDIRECT_URI`
+and `CAREEROS_WEB_PROFILE_API_BASE_URL`.
+
+Provide the `CAREEROS_NGINX_*_UPSTREAM` values and `CAREEROS_NGINX_KEYCLOAK_HOST_HEADER`
+when starting the container.
+For example, set `CAREEROS_NGINX_PROFILE_UPSTREAM=http://profile:8111` when
+Profile is reachable by that name on the Web container's Docker network.
+Use upstream origins without a trailing slash. The Infrastructure
+[Compose guide](https://github.com/FievezRomain/careeros-infrastructure/blob/main/docs/local-v1.md)
+shows the environment file.
+
 ## Status
 
 Authenticated application shell with protected navigation and a profile onboarding/editor for

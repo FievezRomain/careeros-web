@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  validate-image:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: careeros-web:ci
+          cache-from: type=gha,scope=container
+          cache-to: type=gha,mode=max,scope=container
+      - name: Test environment configuration and Docker network routing
+        shell: bash
+        run: |
+          docker network create careeros-web-test
+          cleanup() {
+            if [ "$?" -ne 0 ]; then
+              docker logs careeros-web-test || true
+              docker logs careeros-profile-test || true
+            fi
+            docker rm -f careeros-web-test careeros-profile-test >/dev/null 2>&1 || true
+            docker network rm careeros-web-test >/dev/null
+          }
+          trap cleanup EXIT
+          docker run -d --name careeros-profile-test --network careeros-web-test \
+            --network-alias profile --entrypoint sh careeros-web:ci \
+            -c 'printf "%s" "profile response" > /usr/share/nginx/html/probe; exec nginx -g "daemon off;"'
+          docker image inspect careeros-web:ci |
+            jq -e '.[0].Config.Env | all(startswith("CAREEROS_NGINX_") | not)'
+          cat > "$RUNNER_TEMP/careeros-web-test.env" <<'ENV_FILE'
+          NGINX_ENVSUBST_FILTER=^CAREEROS_NGINX_
+          CAREEROS_OIDC_ISSUER=https://identity.example.invalid/realms/careeros
+          CAREEROS_WEB_OIDC_CLIENT_ID=careeros-ci
+          CAREEROS_WEB_OIDC_REDIRECT_URI=https://web.example.invalid/auth/callback
+          CAREEROS_NGINX_IDENTITY_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_PROFILE_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_JOB_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_MATCHING_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_RESUME_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_ATS_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_APPLICATION_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_COMMUNICATION_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_ANALYTICS_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_AI_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_KEYCLOAK_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_KEYCLOAK_HOST_HEADER=identity.example.invalid
+          CAREEROS_NGINX_STORAGE_UPSTREAM=http://profile:80
+          ENV_FILE
+          docker run -d --name careeros-web-test --network careeros-web-test \
+            --env-file "$RUNNER_TEMP/careeros-web-test.env" -p 127.0.0.1::3000 \
+            careeros-web:ci nginx -g "daemon off;"
+
+          base_url="http://$(docker port careeros-web-test 3000/tcp)"
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS "$base_url/runtime-config.json" |
+            jq -e '. == {
+              VITE_OIDC_AUTHORITY: "https://identity.example.invalid/realms/careeros",
+              VITE_OIDC_CLIENT_ID: "careeros-ci",
+              VITE_OIDC_REDIRECT_URI: "https://web.example.invalid/auth/callback"
+            }'
+          test "$(curl -fsS "$base_url/api/profile/probe")" = "profile response"
+
+  release:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      tag_name: ${{ steps.initial_release.outputs.tag_name || steps.next_release.outputs.tag_name }}
+      version: ${{ steps.initial_release.outputs.resolved_version || steps.next_release.outputs.resolved_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: baseline
+        name: Detect the first release
+        run: |
+          if git tag --list 'v[0-9]*' | grep -q .; then
+            echo "initial=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "initial=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: initial_release
+        if: ${{ steps.baseline.outputs.initial == 'true' }}
+        uses: release-drafter/release-drafter@v8
+        with:
+          name: v0.1.0
+          tag: v0.1.0
+          version: 0.1.0
+          publish: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: next_release
+        if: ${{ steps.baseline.outputs.initial == 'false' }}
+        uses: release-drafter/release-drafter@v8
+        with:
+          publish: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-image:
+    needs: release
+    if: ${{ needs.release.outputs.tag_name != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.tag_name }}
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/fievezromain/${{ github.event.repository.name }}
+          tags: type=raw,value=${{ needs.release.outputs.version }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true

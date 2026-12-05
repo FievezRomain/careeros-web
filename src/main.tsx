@@ -11,7 +11,7 @@ import {
 import { AuthProvider } from "./auth/auth-provider";
 import { OidcSession } from "./auth/oidc-session";
 import { createAppRouter } from "./app/router";
-import { loadEnvironment } from "./config/environment";
+import { loadEnvironment, loadRuntimeEnvironment } from "./config/environment";
 import { JobsContext } from "./jobs/jobs-context";
 import { HttpJobs } from "./jobs/jobs-http";
 import { ProfileProvider } from "./profile/profile-provider";
@@ -23,7 +23,17 @@ import "./styles.css";
 const root = document.getElementById("root");
 if (root === null) throw new Error("CareerOS application root is missing.");
 
-const environment = loadEnvironment(import.meta.env);
+async function loadContainerEnvironment() {
+  const response = await fetch("/runtime-config.json", { cache: "no-store" });
+  if (!response.ok)
+    throw new Error("Web runtime configuration is unavailable.");
+  return loadRuntimeEnvironment(await response.json(), window.location.origin);
+}
+
+const environment =
+  import.meta.env.VITE_LOAD_RUNTIME_CONFIG === "true"
+    ? await loadContainerEnvironment()
+    : loadEnvironment(import.meta.env);
 const session = new OidcSession(environment);
 const profile = new HttpProfile(environment.VITE_PROFILE_API_BASE_URL, session);
 const jobs = new HttpJobs(
