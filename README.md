@@ -52,7 +52,8 @@ and Profile URLs default to the browser's origin and can be overridden with
 `CAREEROS_WEB_OIDC_REDIRECT_URI`, `CAREEROS_WEB_OIDC_POST_LOGOUT_REDIRECT_URI`
 and `CAREEROS_WEB_PROFILE_API_BASE_URL`.
 
-Configure proxy destinations with the `CAREEROS_NGINX_*_UPSTREAM` variables.
+Provide the `CAREEROS_NGINX_*_UPSTREAM` values and `CAREEROS_NGINX_KEYCLOAK_HOST_HEADER`
+when starting the container.
 For example, set `CAREEROS_NGINX_PROFILE_UPSTREAM=http://profile:8111` when
 Profile is reachable by that name on the Web container's Docker network.
 Use upstream origins without a trailing slash. The Infrastructure

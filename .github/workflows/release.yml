@@ -50,13 +50,30 @@ jobs:
           docker run -d --name careeros-profile-test --network careeros-web-test \
             --network-alias profile --entrypoint sh careeros-web:ci \
             -c 'printf "%s" "profile response" > /usr/share/nginx/html/probe; exec nginx -g "daemon off;"'
+          docker image inspect careeros-web:ci |
+            jq -e '.[0].Config.Env | all(startswith("CAREEROS_NGINX_") | not)'
+          cat > "$RUNNER_TEMP/careeros-web-test.env" <<'ENV_FILE'
+          NGINX_ENVSUBST_FILTER=^CAREEROS_NGINX_
+          CAREEROS_OIDC_ISSUER=https://identity.example.invalid/realms/careeros
+          CAREEROS_WEB_OIDC_CLIENT_ID=careeros-ci
+          CAREEROS_WEB_OIDC_REDIRECT_URI=https://web.example.invalid/auth/callback
+          CAREEROS_NGINX_IDENTITY_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_PROFILE_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_JOB_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_MATCHING_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_RESUME_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_ATS_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_APPLICATION_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_COMMUNICATION_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_ANALYTICS_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_AI_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_KEYCLOAK_UPSTREAM=http://profile:80
+          CAREEROS_NGINX_KEYCLOAK_HOST_HEADER=identity.example.invalid
+          CAREEROS_NGINX_STORAGE_UPSTREAM=http://profile:80
+          ENV_FILE
           docker run -d --name careeros-web-test --network careeros-web-test \
-            --add-host keycloak:127.0.0.1 --add-host object-storage:127.0.0.1 \
-            -p 127.0.0.1::3000 \
-            -e CAREEROS_OIDC_ISSUER=https://identity.example.invalid/realms/careeros \
-            -e CAREEROS_WEB_OIDC_CLIENT_ID=careeros-ci \
-            -e CAREEROS_WEB_OIDC_REDIRECT_URI=https://web.example.invalid/auth/callback \
-            -e CAREEROS_NGINX_PROFILE_UPSTREAM=http://profile:80 careeros-web:ci
+            --env-file "$RUNNER_TEMP/careeros-web-test.env" -p 127.0.0.1::3000 \
+            careeros-web:ci nginx -g "daemon off;"
 
           base_url="http://$(docker port careeros-web-test 3000/tcp)"
           curl --retry 10 --retry-all-errors --retry-delay 1 -fsS "$base_url/runtime-config.json" |
