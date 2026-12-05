@@ -35,9 +35,18 @@ jobs:
           cache-from: type=gha,scope=container
           cache-to: type=gha,mode=max,scope=container
       - name: Test environment configuration and Docker network routing
+        shell: bash
         run: |
           docker network create careeros-web-test
-          trap 'docker rm -f careeros-web-test careeros-profile-test >/dev/null 2>&1 || true; docker network rm careeros-web-test >/dev/null' EXIT
+          cleanup() {
+            if [ "$?" -ne 0 ]; then
+              docker logs careeros-web-test || true
+              docker logs careeros-profile-test || true
+            fi
+            docker rm -f careeros-web-test careeros-profile-test >/dev/null 2>&1 || true
+            docker network rm careeros-web-test >/dev/null
+          }
+          trap cleanup EXIT
           docker run -d --name careeros-profile-test --network careeros-web-test \
             --network-alias profile --entrypoint sh careeros-web:ci \
             -c 'printf "%s" "profile response" > /usr/share/nginx/html/probe; exec nginx -g "daemon off;"'
@@ -50,7 +59,7 @@ jobs:
             -e CAREEROS_NGINX_PROFILE_UPSTREAM=http://profile:80 careeros-web:ci
 
           base_url="http://$(docker port careeros-web-test 3000/tcp)"
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$base_url/runtime-config.json" |
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS "$base_url/runtime-config.json" |
             jq -e '. == {
               VITE_OIDC_AUTHORITY: "https://identity.example.invalid/realms/careeros",
               VITE_OIDC_CLIENT_ID: "careeros-ci",
