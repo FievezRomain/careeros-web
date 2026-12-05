@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ApplicationError, type ApplicationStatus } from "./application-client";
 
-export const statusLabel: Record<ApplicationStatus, string> = {
+const statusMessages: Record<ApplicationStatus, string> = {
   draft: "Draft",
   ready_for_approval: "Ready for approval",
   submitted: "Submitted",
@@ -13,6 +13,15 @@ export const statusLabel: Record<ApplicationStatus, string> = {
   withdrawn: "Withdrawn",
   archived: "Archived",
 };
+
+type Translate = (message: string) => string;
+
+export function statusLabel(
+  status: ApplicationStatus,
+  t: Translate = (message) => message,
+) {
+  return t(statusMessages[status]);
+}
 
 const failures: Record<string, string> = {
   denied: "Access to these applications is unavailable for this account.",
@@ -33,11 +42,16 @@ const failures: Record<string, string> = {
     "This page is unavailable. Reopen the application list.",
 };
 
-export function failureMessage(error: unknown) {
-  return error instanceof ApplicationError
-    ? (failures[error.code] ??
-        "The application request could not be completed. Try again.")
-    : "The application request could not be completed. Try again.";
+export function failureMessage(
+  error: unknown,
+  t: Translate = (message) => message,
+) {
+  return t(
+    error instanceof ApplicationError
+      ? (failures[error.code] ??
+          "The application request could not be completed. Try again.")
+      : "The application request could not be completed. Try again.",
+  );
 }
 
 export type Load<T> =

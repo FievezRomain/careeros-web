@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { qualificationLabel } from "../jobs/qualification-label";
+import { useI18n } from "../i18n/i18n";
 import {
   AtsContext,
   AtsError,
@@ -33,35 +34,50 @@ const severityLabels = {
 };
 
 function ReportFailure({ failure }: { failure: unknown }) {
+  const { t } = useI18n();
   const kind = failure instanceof AtsError ? failure.kind : "unavailable";
   const messages = {
     denied: "ATS report access was denied.",
     notFound: "The PDF or offer evidence is unavailable to you.",
     unavailable: "The ATS report could not be loaded. You can retry.",
   };
-  return <p role="alert">{messages[kind]}</p>;
+  return <p role="alert">{t(messages[kind])}</p>;
 }
 
 function Structure({ report }: { report: StructureReport }) {
+  const { t } = useI18n();
   if (report.status === "inconclusive")
-    return <p>Inconclusive. {reasons[report.reason]}</p>;
+    return (
+      <p>
+        {t("Inconclusive. {{reason}}", { reason: t(reasons[report.reason]) })}
+      </p>
+    );
   return (
     <>
       <p className="job-score">
-        {report.technicalScore}/100 CareerOS technical score
+        {t("{{score}}/100 CareerOS technical score", {
+          score: report.technicalScore,
+        })}
       </p>
-      <p>PDF structure and readability · {report.rubricVersion}</p>
+      <p>
+        {t("PDF structure and readability · {{version}}", {
+          version: report.rubricVersion,
+        })}
+      </p>
       <ul className="match-findings">
         {report.checks.map((check) => (
           <li key={check.ruleId}>
             <strong>{check.label}</strong>
             <p>
-              {structureStatuses[check.status]} · {check.ruleId}
+              {t("{{status}} · {{rule}}", {
+                status: t(structureStatuses[check.status]),
+                rule: check.ruleId,
+              })}
             </p>
             <p>
               {check.line === null
-                ? "Document scope"
-                : `Extracted line ${String(check.line)}`}
+                ? t("Document scope")
+                : t("Extracted line {{line}}", { line: check.line })}
             </p>
             {check.correction && <p>{check.correction}</p>}
           </li>
@@ -76,13 +92,16 @@ function Relevance({
 }: {
   report: Extract<RelevanceReport, { status: "evaluated" }>;
 }) {
+  const { t } = useI18n();
   return (
     <>
       <p>
         {report.requirementsStatus === "partial"
-          ? "Some offer requirements could not be verified. "
+          ? `${t("Some offer requirements could not be verified.")} `
           : null}
-        Wording comparison · {report.relevanceVersion}
+        {t("Wording comparison · {{version}}", {
+          version: report.relevanceVersion,
+        })}
       </p>
       <ul className="match-findings">
         {report.findings.map(
@@ -90,7 +109,7 @@ function Relevance({
             <li key={requirement.requirementId}>
               <strong>{requirement.description}</strong>
               <p>
-                {status === "mentioned" ? "Mentioned" : "Not mentioned"} ·{" "}
+                {status === "mentioned" ? t("Mentioned") : t("Not mentioned")} ·{" "}
                 {ruleId}
               </p>
               {requirement.evidence.map((quote, index) => (
@@ -98,7 +117,7 @@ function Relevance({
               ))}
               {resumeEvidence && (
                 <p>
-                  PDF line {resumeEvidence.line} ·{" "}
+                  {t("PDF line {{line}}", { line: resumeEvidence.line })} ·{" "}
                   <q>{resumeEvidence.excerpt}</q>
                 </p>
               )}
@@ -121,19 +140,25 @@ function Qualifications({
   >["qualificationAssessment"];
   current: boolean;
 }) {
+  const { t } = useI18n();
   if (!current || assessment?.status === "profile_snapshot_changed")
     return (
       <p>
-        Refresh your recommendations to check qualifications against current
-        profile facts.
+        {t(
+          "Refresh your recommendations to check qualifications against current profile facts.",
+        )}
       </p>
     );
   if (assessment?.status === "offer_version_changed")
-    return <p>{reasons.offer_version_changed}</p>;
+    return <p>{t(reasons.offer_version_changed)}</p>;
   if (assessment?.status !== "evaluated")
-    return <p>Qualification evidence is unavailable for this version.</p>;
+    return (
+      <p>{t("Qualification evidence is unavailable for this version.")}</p>
+    );
   if (assessment.findings.length === 0)
-    return <p>No explicit qualification minimum was available to check.</p>;
+    return (
+      <p>{t("No explicit qualification minimum was available to check.")}</p>
+    );
   return (
     <ul className="match-findings">
       {assessment.findings.map((finding) => (
@@ -143,20 +168,26 @@ function Qualifications({
               finding.severity === "error" ? "error-message" : undefined
             }
           >
-            {severityLabels[finding.severity]}
+            {t(severityLabels[finding.severity])}
           </strong>
           <blockquote>{finding.statement}</blockquote>
-          <p>Required {qualificationLabel(finding.unit, finding.required)}.</p>
+          <p>
+            {t("Required {{value}}.", {
+              value: qualificationLabel(finding.unit, finding.required, t),
+            })}
+          </p>
           <p>
             {finding.confirmed === null
-              ? "Profile value needs confirmation."
-              : `Profile confirms ${qualificationLabel(finding.unit, finding.confirmed)}.`}
+              ? t("Profile value needs confirmation.")
+              : t("Profile confirms {{value}}.", {
+                  value: qualificationLabel(finding.unit, finding.confirmed, t),
+                })}
           </p>
           {finding.severity === "error" && (
-            <p>This shortfall may affect eligibility.</p>
+            <p>{t("This shortfall may affect eligibility.")}</p>
           )}
           {finding.status === "unknown" && (
-            <Link to="/app/profile">Review profile facts</Link>
+            <Link to="/app/profile">{t("Review profile facts")}</Link>
           )}
         </li>
       ))}
@@ -177,6 +208,7 @@ export function AtsReport({
   current: boolean;
 }) {
   const client = useContext(AtsContext);
+  const { t } = useI18n();
   const active = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
   const [results, setResults] = useState<Results | null>(null);
@@ -205,28 +237,33 @@ export function AtsReport({
 
   return (
     <section className="job-panel" aria-labelledby="ats-report-title">
-      <h2 id="ats-report-title">ATS assessment</h2>
+      <h2 id="ats-report-title">{t("ATS assessment")}</h2>
       <p>
-        CareerOS checks the PDF and available offer evidence. Employers decide
-        eligibility and interview outcomes.
+        {t(
+          "CareerOS checks the PDF and available offer evidence. Employers decide eligibility and interview outcomes.",
+        )}
       </p>
       {results && (
         <>
-          <h3>Document structure</h3>
+          <h3>{t("Document structure")}</h3>
           {results[0].status === "fulfilled" ? (
             <Structure report={results[0].value} />
           ) : (
             <ReportFailure failure={results[0].reason} />
           )}
-          <h3>Offer wording</h3>
+          <h3>{t("Offer wording")}</h3>
           {results[1].status === "rejected" ? (
             <ReportFailure failure={results[1].reason} />
           ) : results[1].value.status === "inconclusive" ? (
-            <p>Inconclusive. {reasons[results[1].value.reason]}</p>
+            <p>
+              {t("Inconclusive. {{reason}}", {
+                reason: t(reasons[results[1].value.reason]),
+              })}
+            </p>
           ) : (
             <>
               <Relevance report={results[1].value} />
-              <h3>Qualifications against the offer</h3>
+              <h3>{t("Qualifications against the offer")}</h3>
               <Qualifications
                 assessment={results[1].value.qualificationAssessment}
                 current={current}
@@ -235,7 +272,9 @@ export function AtsReport({
           )}
         </>
       )}
-      {pending && <p role="status">Checking the PDF and offer evidence…</p>}
+      {pending && (
+        <p role="status">{t("Checking the PDF and offer evidence…")}</p>
+      )}
       <button
         className="secondary-button"
         disabled={pending}
@@ -244,7 +283,7 @@ export function AtsReport({
           void assess();
         }}
       >
-        {results ? "Run ATS checks again" : "Run ATS checks"}
+        {results ? t("Run ATS checks again") : t("Run ATS checks")}
       </button>
     </section>
   );

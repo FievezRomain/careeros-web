@@ -14,6 +14,7 @@ import {
   useApplicationCommand,
   useApplicationRead,
 } from "./application-state";
+import { useI18n } from "../i18n/i18n";
 
 const terminal: ApplicationStatus[] = ["rejected", "withdrawn", "archived"];
 const destinations: Record<ApplicationStatus, ApplicationStatus[]> = {
@@ -61,6 +62,7 @@ function StatusForm({
   complete: boolean;
   changed: () => void;
 }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<"transition" | "correction" | "reopen">(
     terminal.includes(app.status) ? "reopen" : "transition",
   );
@@ -129,7 +131,7 @@ function StatusForm({
       }}
     >
       <label>
-        Action
+        {t("Action")}
         <select
           value={mode}
           disabled={write.busy}
@@ -147,18 +149,18 @@ function StatusForm({
           }}
         >
           {terminal.includes(app.status) ? (
-            <option value="reopen">Reopen as a draft</option>
+            <option value="reopen">{t("Reopen as a draft")}</option>
           ) : (
-            <option value="transition">Record a status change</option>
+            <option value="transition">{t("Record a status change")}</option>
           )}
           {corrections.length > 0 && (
-            <option value="correction">Correct the latest change</option>
+            <option value="correction">{t("Correct the latest change")}</option>
           )}
         </select>
       </label>
       {mode !== "reopen" && (
         <label>
-          New status
+          {t("New status")}
           <select
             value={selection}
             disabled={write.busy}
@@ -167,17 +169,17 @@ function StatusForm({
               setConfirmed(false);
             }}
           >
-            <option value="">Choose a status</option>
+            <option value="">{t("Choose a status")}</option>
             {choices.map((choice) => (
               <option key={choice} value={choice}>
-                {statusLabel[choice]}
+                {statusLabel(choice, t)}
               </option>
             ))}
           </select>
         </label>
       )}
       <label>
-        Note (optional)
+        {t("Note (optional)")}
         <textarea
           value={note}
           maxLength={1000}
@@ -198,8 +200,10 @@ function StatusForm({
             }}
           />
           {mode === "reopen"
-            ? "I confirm reopening this application as a new draft"
-            : "I confirm I already submitted this application to the employer"}
+            ? t("I confirm reopening this application as a new draft")
+            : t(
+                "I confirm I already submitted this application to the employer",
+              )}
         </label>
       )}
       {mode === "reopen" && duplicate && (
@@ -212,19 +216,19 @@ function StatusForm({
               setSeparate(event.currentTarget.checked);
             }}
           />
-          I want a separate active application for this opportunity
+          {t("I want a separate active application for this opportunity")}
         </label>
       )}
       <button className="primary-button" type="submit" disabled={blocked}>
         {write.busy
-          ? "Saving…"
+          ? t("Saving…")
           : mode === "reopen"
-            ? "Reopen application"
-            : "Save status"}
+            ? t("Reopen application")
+            : t("Save status")}
       </button>
       {write.error !== null && (
         <p role="alert" className="error-message">
-          {failureMessage(write.error)}
+          {failureMessage(write.error, t)}
         </p>
       )}
     </form>
@@ -240,6 +244,7 @@ export function StatusTracking({
   client: ApplicationPort;
   changed: () => void;
 }) {
+  const { t, formatDate } = useI18n();
   const [prior, setPrior] = useState<StatusEvent[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const read = useCallback(
@@ -251,35 +256,40 @@ export function StatusTracking({
   const nextCursor = view.state === "ready" ? view.data.page.nextCursor : null;
   return (
     <section className="job-panel" aria-labelledby="history-heading">
-      <h2 id="history-heading">Status history</h2>
-      {view.state === "loading" && <p role="status">Loading status history…</p>}
+      <h2 id="history-heading">{t("Status history")}</h2>
+      {view.state === "loading" && (
+        <p role="status">{t("Loading status history…")}</p>
+      )}
       {view.state === "error" && (
         <p role="alert" className="error-message">
-          {failureMessage(view.error)}
+          {failureMessage(view.error, t)}
         </p>
       )}
       {view.state === "ready" && (
         <>
           {items.length === 0 ? (
-            <p>No manual status changes yet.</p>
+            <p>{t("No manual status changes yet.")}</p>
           ) : (
             <ol className="application-history">
               {items.map((item) => (
                 <li key={item.transitionId}>
                   <strong>
                     {item.kind === "correction"
-                      ? "Correction · "
+                      ? t("Correction · ")
                       : item.kind === "reopen"
-                        ? "Reopened · "
+                        ? t("Reopened · ")
                         : ""}
-                    {statusLabel[item.previousStatus]} →{" "}
-                    {statusLabel[item.status]}
+                    {statusLabel(item.previousStatus, t)} →{" "}
+                    {statusLabel(item.status, t)}
                   </strong>
                   <span>
-                    Phase {item.phase} ·{" "}
-                    <time dateTime={item.reportedAt}>
-                      {new Date(item.reportedAt).toLocaleString()}
-                    </time>
+                    {t("Phase {{phase}} · {{date}}", {
+                      phase: item.phase,
+                      date: formatDate(item.reportedAt, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    })}
                   </span>
                   {item.note && <p>{item.note}</p>}
                 </li>
@@ -295,7 +305,7 @@ export function StatusTracking({
                 setCursor(nextCursor);
               }}
             >
-              Load more history
+              {t("Load more history")}
             </button>
           )}
           <StatusForm

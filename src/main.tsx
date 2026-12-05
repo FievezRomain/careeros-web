@@ -14,6 +14,7 @@ import { createAppRouter } from "./app/router";
 import { loadEnvironment, loadRuntimeEnvironment } from "./config/environment";
 import { JobsContext } from "./jobs/jobs-context";
 import { HttpJobs } from "./jobs/jobs-http";
+import { I18nProvider } from "./i18n/i18n";
 import { ProfileProvider } from "./profile/profile-provider";
 import { HttpProfile } from "./profile/profile-http";
 import { AtsContext, HttpAts } from "./resume/ats-client";
@@ -61,20 +62,22 @@ const ats = new HttpAts(
 
 createRoot(root).render(
   <StrictMode>
-    <AuthProvider sessionPort={session}>
-      <ProfileProvider profilePort={profile}>
-        <JobsContext.Provider value={jobs}>
-          <ResumeContext.Provider value={resumes}>
-            <AtsContext.Provider value={ats}>
-              <ApplicationContext.Provider value={applications}>
-                <AnalyticsContext.Provider value={analytics}>
-                  <RouterProvider router={router} />
-                </AnalyticsContext.Provider>
-              </ApplicationContext.Provider>
-            </AtsContext.Provider>
-          </ResumeContext.Provider>
-        </JobsContext.Provider>
-      </ProfileProvider>
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider sessionPort={session}>
+        <ProfileProvider profilePort={profile}>
+          <JobsContext.Provider value={jobs}>
+            <ResumeContext.Provider value={resumes}>
+              <AtsContext.Provider value={ats}>
+                <ApplicationContext.Provider value={applications}>
+                  <AnalyticsContext.Provider value={analytics}>
+                    <RouterProvider router={router} />
+                  </AnalyticsContext.Provider>
+                </ApplicationContext.Provider>
+              </AtsContext.Provider>
+            </ResumeContext.Provider>
+          </JobsContext.Provider>
+        </ProfileProvider>
+      </AuthProvider>
+    </I18nProvider>
   </StrictMode>,
 );
