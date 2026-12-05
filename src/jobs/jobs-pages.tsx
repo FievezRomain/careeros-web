@@ -3,6 +3,7 @@ import { Link, NavLink, useParams, useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../auth/auth-context";
 import { pipelineLink } from "../application/application-navigation";
+import { useI18n } from "../i18n/i18n";
 import { ResumeAction } from "../resume/resume-flow";
 import { JobsError, useJobs } from "./jobs-context";
 import {
@@ -53,6 +54,14 @@ const messages = {
   unavailable: "Opportunities could not be loaded. Try again shortly.",
 };
 
+const jobStatuses: Record<Job["status"], string> = {
+  active: "Active",
+  saved: "Saved",
+  ignored: "Ignored",
+  expired: "Expired",
+  applied: "Applied",
+};
+
 function DataView<T>({
   state,
   children,
@@ -60,24 +69,26 @@ function DataView<T>({
   state: ReadState<T> | undefined;
   children: (result: T) => ReactNode;
 }) {
-  if (!state) return <p role="status">Loading opportunities…</p>;
+  const { t } = useI18n();
+  if (!state) return <p role="status">{t("Loading opportunities…")}</p>;
   if ("error" in state)
     return (
       <p className="error-message" role="alert">
-        {messages[state.error.kind]}
+        {t(messages[state.error.kind])}
       </p>
     );
   return children(state.result);
 }
 
 function JobNav() {
+  const { t } = useI18n();
   return (
-    <nav className="job-nav" aria-label="Jobs">
+    <nav className="job-nav" aria-label={t("Jobs")}>
       <NavLink end to="/app/jobs">
-        Recommendations
+        {t("Recommendations")}
       </NavLink>
       <NavLink end to="/app/jobs/catalog">
-        Browse catalog
+        {t("Browse catalog")}
       </NavLink>
     </nav>
   );
@@ -94,24 +105,30 @@ function usePage() {
 }
 
 function Pagination({ page, hasMore }: { page: number; hasMore: boolean }) {
+  const { t } = useI18n();
   if (page === 1 && !hasMore) return null;
   return (
-    <nav className="job-nav" aria-label="Opportunity pages">
-      {page > 1 && <Link to={`?page=${String(page - 1)}`}>Previous</Link>}
-      <span>Page {page}</span>
-      {hasMore && <Link to={`?page=${String(page + 1)}`}>Next</Link>}
+    <nav className="job-nav" aria-label={t("Opportunity pages")}>
+      {page > 1 && (
+        <Link to={`?page=${String(page - 1)}`}>{t("Previous")}</Link>
+      )}
+      <span>{t("Page {{page}}", { page })}</span>
+      {hasMore && <Link to={`?page=${String(page + 1)}`}>{t("Next")}</Link>}
     </nav>
   );
 }
 
 function SourceBadge({ access }: { access: Job["sourceAccess"] }) {
+  const { t } = useI18n();
   return (
     <span
       className={
         access === "full_text" ? "fact-status userConfirmed" : "fact-status"
       }
     >
-      {access === "full_text" ? "Verified full text" : "External to verify"}
+      {access === "full_text"
+        ? t("Verified full text")
+        : t("External to verify")}
     </span>
   );
 }
@@ -147,6 +164,7 @@ function JobRow({
 
 export function RecommendationsPage() {
   const jobs = useJobs();
+  const { t } = useI18n();
   const page = usePage();
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -156,13 +174,13 @@ export function RecommendationsPage() {
   const state = useJobRead(`recommendations-${String(page)}`, load);
   return (
     <main className="page-content jobs-page">
-      <h1>Jobs</h1>
+      <h1>{t("Jobs")}</h1>
       <JobNav />
       <DataView state={state}>
         {(items) => (
           <>
             {items.length === 0 ? (
-              <p>No recommendations on this page.</p>
+              <p>{t("No recommendations on this page.")}</p>
             ) : (
               <ul className="job-list">
                 {items.map((recommendation) => {
@@ -177,8 +195,8 @@ export function RecommendationsPage() {
                     >
                       <strong>
                         {match.score === null
-                          ? "Score unavailable"
-                          : `${String(match.score)}% match`}
+                          ? t("Score unavailable")
+                          : t("{{score}}% match", { score: match.score })}
                       </strong>
                       <ResumeAction recommendation={recommendation} />
                     </JobRow>
@@ -199,6 +217,7 @@ export function RecommendationsPage() {
 
 export function JobCatalogPage() {
   const jobs = useJobs();
+  const { t } = useI18n();
   const page = usePage();
   const load = useCallback(
     (signal: AbortSignal) => jobs.listJobs(page, signal),
@@ -207,13 +226,13 @@ export function JobCatalogPage() {
   const state = useJobRead(`catalog-${String(page)}`, load);
   return (
     <main className="page-content jobs-page">
-      <h1>Job catalog</h1>
+      <h1>{t("Job catalog")}</h1>
       <JobNav />
       <DataView state={state}>
         {({ items, page, pageSize, total }) => (
           <>
             {items.length === 0 ? (
-              <p>No opportunities on this page.</p>
+              <p>{t("No opportunities on this page.")}</p>
             ) : (
               <ul className="job-list">
                 {items.map(
@@ -231,7 +250,7 @@ export function JobCatalogPage() {
                       employer={employer}
                       access={sourceAccess}
                     >
-                      <span>{status}</span>
+                      <span>{t(jobStatuses[status])}</span>
                     </JobRow>
                   ),
                 )}
@@ -252,6 +271,7 @@ function JobDetail({
   offer: Job;
   match: Recommendation | null;
 }) {
+  const { t, formatDate } = useI18n();
   const url = URL.canParse(offer.source.reference)
     ? new URL(offer.source.reference)
     : null;
@@ -272,37 +292,48 @@ function JobDetail({
       <div className="job-row-meta">
         <SourceBadge access={offer.sourceAccess} />
         <span>
-          Version {offer.version} · {offer.status}
+          {t("Version {{version}} · {{status}}", {
+            version: offer.version,
+            status: t(jobStatuses[offer.status]),
+          })}
         </span>
       </div>
       <section className="job-panel">
-        <h2>Opportunity</h2>
-        <p>{offer.description ?? "Full description unavailable."}</p>
+        <h2>{t("Opportunity")}</h2>
+        <p>{offer.description ?? t("Full description unavailable.")}</p>
         <p>
           {sourceLink ? (
             <a href={url.href} target="_blank" rel="noreferrer">
-              View source
+              {t("View source")}
             </a>
           ) : (
             offer.source.reference
           )}
           {" · "}
-          <time dateTime={sourceDate}>{sourceDate.slice(0, 10)}</time>
+          <time dateTime={sourceDate}>
+            {formatDate(sourceDate, { dateStyle: "medium" })}
+          </time>
         </p>
         <dl className="job-facts">
-          <dt>Stated by the source</dt>
-          <dd>{offer.evidence.statedFields.join(", ") || "None recorded"}</dd>
-          <dt>Inferred</dt>
-          <dd>{offer.evidence.inferredFields.join(", ") || "None recorded"}</dd>
-          <dt>Unknown fields</dt>
-          <dd>{offer.evidence.unknownFields.join(", ") || "None recorded"}</dd>
+          <dt>{t("Stated by the source")}</dt>
+          <dd>
+            {offer.evidence.statedFields.join(", ") || t("None recorded")}
+          </dd>
+          <dt>{t("Inferred")}</dt>
+          <dd>
+            {offer.evidence.inferredFields.join(", ") || t("None recorded")}
+          </dd>
+          <dt>{t("Unknown fields")}</dt>
+          <dd>
+            {offer.evidence.unknownFields.join(", ") || t("None recorded")}
+          </dd>
         </dl>
       </section>
       <Link className="secondary-button" to={pipelineLink(offer.opportunityId)}>
-        Track application for this offer
+        {t("Track application for this offer")}
       </Link>
       <section className="job-panel">
-        <h2>Match explanation</h2>
+        <h2>{t("Match explanation")}</h2>
         {match ? (
           <>
             <MatchExplanation recommendation={match} />
@@ -310,11 +341,12 @@ function JobDetail({
           </>
         ) : (
           <>
-            <p>No match explanation for this version yet.</p>
+            <p>{t("No match explanation for this version yet.")}</p>
             {offer.sourceAccess === "external_to_verify" && (
               <p>
-                Verify or manually import the full offer before creating a
-                resume.
+                {t(
+                  "Verify or manually import the full offer before creating a resume.",
+                )}
               </p>
             )}
           </>

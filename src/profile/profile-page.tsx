@@ -15,6 +15,7 @@ import {
   ProfileAccessDeniedError,
   ProfileValidationError,
 } from "./profile-port";
+import { useI18n } from "../i18n/i18n";
 
 type ProfileState =
   | Readonly<{ status: "loading" }>
@@ -32,12 +33,30 @@ function itemTitle(item: ProfileItem): string {
   return item.name;
 }
 
-function itemDetail(item: ProfileItem): string {
+const kindLabels: Record<ProfileItemKind, string> = {
+  experience: "Experience",
+  education: "Education",
+  skill: "Skill",
+};
+
+const levelLabels: Record<string, string> = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+  expert: "Expert",
+};
+
+function itemDetail(
+  item: ProfileItem,
+  t: (message: string, values?: Record<string, string | number>) => string,
+): string {
   if (item.kind === "experience") return item.employer;
   if (item.kind === "education") return item.institution;
   return item.level === undefined
-    ? "Self-declared skill"
-    : `${item.level} · self-declared`;
+    ? t("Self-declared skill")
+    : t("{{level}} · self-declared", {
+        level: t(levelLabels[item.level] ?? item.level),
+      });
 }
 
 function replaceItem(
@@ -51,6 +70,7 @@ function replaceItem(
 
 export function ProfilePage() {
   const profile = useProfilePort();
+  const { t } = useI18n();
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [editing, setEditing] = useState<ProfileItem | null>(null);
   const [formVersion, setFormVersion] = useState(0);
@@ -77,8 +97,8 @@ export function ProfilePage() {
     return (
       <main className="profile-state" role="status">
         <span className="state-spinner" aria-hidden="true" />
-        <h1>Loading your profile…</h1>
-        <p>We are retrieving only the facts owned by your account.</p>
+        <h1>{t("Loading your profile…")}</h1>
+        <p>{t("We are retrieving only the facts owned by your account.")}</p>
       </main>
     );
   }
@@ -86,9 +106,11 @@ export function ProfilePage() {
   if (state.status === "denied") {
     return (
       <main className="profile-state" role="alert">
-        <p className="eyebrow">Access required</p>
-        <h1>Your profile could not be opened.</h1>
-        <p>Your session does not currently allow access to profile data.</p>
+        <p className="eyebrow">{t("Access required")}</p>
+        <h1>{t("Your profile could not be opened.")}</h1>
+        <p>
+          {t("Your session does not currently allow access to profile data.")}
+        </p>
       </main>
     );
   }
@@ -96,9 +118,9 @@ export function ProfilePage() {
   if (state.status === "error") {
     return (
       <main className="profile-state" role="alert">
-        <p className="eyebrow">Temporary issue</p>
-        <h1>Your profile is unavailable.</h1>
-        <p>No changes were made. Try loading it again.</p>
+        <p className="eyebrow">{t("Temporary issue")}</p>
+        <h1>{t("Your profile is unavailable.")}</h1>
+        <p>{t("No changes were made. Try loading it again.")}</p>
         <button
           className="secondary-button"
           type="button"
@@ -107,7 +129,7 @@ export function ProfilePage() {
             load();
           }}
         >
-          Try again
+          {t("Try again")}
         </button>
       </main>
     );
@@ -130,7 +152,7 @@ export function ProfilePage() {
       );
       setEditing(null);
       setFormVersion((value) => value + 1);
-      setNotice("Profile fact saved.");
+      setNotice(t("Profile fact saved."));
     } catch (error) {
       if (error instanceof ProfileAccessDeniedError) {
         setEditing(null);
@@ -149,7 +171,7 @@ export function ProfilePage() {
       setState((current) =>
         current.status === "ready" ? { ...current, search } : current,
       );
-      setNotice("Automatic search criteria saved.");
+      setNotice(t("Automatic search criteria saved."));
     } catch (error) {
       if (error instanceof ProfileAccessDeniedError) {
         setState({ status: "denied" });
@@ -171,8 +193,8 @@ export function ProfilePage() {
       );
       setNotice(
         searchState === "active"
-          ? "Automatic search resumed."
-          : "Automatic search paused.",
+          ? t("Automatic search resumed.")
+          : t("Automatic search paused."),
       );
     } catch (error) {
       if (error instanceof ProfileAccessDeniedError) {
@@ -186,16 +208,19 @@ export function ProfilePage() {
     <main className="profile-page">
       <header className="profile-heading">
         <div>
-          <p className="eyebrow">Verified profile</p>
-          <h1>Build your professional evidence.</h1>
+          <p className="eyebrow">{t("Verified profile")}</p>
+          <h1>{t("Build your professional evidence.")}</h1>
           <p className="lead">
-            Add only facts you can stand behind. Direct entries are recorded as
-            user-confirmed and remain traceable to their source.
+            {t(
+              "Add only facts you can stand behind. Direct entries are recorded as user-confirmed and remain traceable to their source.",
+            )}
           </p>
         </div>
-        <div className="profile-progress" aria-label="Profile progress">
+        <div className="profile-progress" aria-label={t("Profile progress")}>
           <strong>{state.items.length}</strong>
-          <span>{state.items.length === 1 ? "saved fact" : "saved facts"}</span>
+          <span>
+            {state.items.length === 1 ? t("saved fact") : t("saved facts")}
+          </span>
         </div>
       </header>
       {notice.length > 0 && (
@@ -214,29 +239,31 @@ export function ProfilePage() {
         <section aria-labelledby="saved-facts-title">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Your evidence</p>
-              <h2 id="saved-facts-title">Saved facts</h2>
+              <p className="eyebrow">{t("Your evidence")}</p>
+              <h2 id="saved-facts-title">{t("Saved facts")}</h2>
             </div>
           </div>
           {state.items.length === 0 ? (
             <div className="empty-profile">
-              <h3>Start with one fact.</h3>
-              <p>Add an experience, education item or skill to begin.</p>
+              <h3>{t("Start with one fact.")}</h3>
+              <p>{t("Add an experience, education item or skill to begin.")}</p>
             </div>
           ) : (
             <ul className="profile-items">
               {state.items.map((item) => (
                 <li key={item.itemId}>
                   <div>
-                    <span className="fact-kind">{item.kind}</span>
+                    <span className="fact-kind">
+                      {t(kindLabels[item.kind])}
+                    </span>
                     <h3>{itemTitle(item)}</h3>
-                    <p>{itemDetail(item)}</p>
+                    <p>{itemDetail(item, t)}</p>
                   </div>
                   <div className="fact-actions">
                     <span className={`fact-status ${item.validationStatus}`}>
                       {item.validationStatus === "userConfirmed"
-                        ? "Confirmed"
-                        : "Needs confirmation"}
+                        ? t("Confirmed")
+                        : t("Needs confirmation")}
                     </span>
                     <button
                       className="text-button dark"
@@ -245,7 +272,7 @@ export function ProfilePage() {
                         setEditing(item);
                       }}
                     >
-                      Edit
+                      {t("Edit")}
                     </button>
                   </div>
                 </li>
@@ -299,6 +326,7 @@ function SearchCriteriaPanel({
   onSave(input: SearchCriteriaInput): Promise<void>;
   onTransition(state: "active" | "paused"): Promise<void>;
 }>) {
+  const { locale, t } = useI18n();
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [message, setMessage] = useState("");
   const schedule = snapshot?.schedule ?? {
@@ -315,7 +343,10 @@ function SearchCriteriaPanel({
     if (!parsed.success) {
       setStatus("error");
       setMessage(
-        parsed.error.issues[0]?.message ?? "Review the search criteria.",
+        locale === "en"
+          ? (parsed.error.issues[0]?.message ??
+              t("Review the search criteria."))
+          : t("Review the search criteria."),
       );
       return;
     }
@@ -330,8 +361,8 @@ function SearchCriteriaPanel({
         setStatus("error");
         setMessage(
           error instanceof ProfileValidationError
-            ? "The service rejected these search criteria."
-            : "The automatic search could not be updated.",
+            ? t("The service rejected these search criteria.")
+            : t("The automatic search could not be updated."),
         );
       },
     );
@@ -348,7 +379,7 @@ function SearchCriteriaPanel({
       (error: unknown) => {
         if (error instanceof ProfileAccessDeniedError) return;
         setStatus("error");
-        setMessage("The automatic search state could not be updated.");
+        setMessage(t("The automatic search state could not be updated."));
       },
     );
   };
@@ -357,12 +388,18 @@ function SearchCriteriaPanel({
     <section className="profile-editor" aria-labelledby="search-criteria-title">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Daily discovery</p>
-          <h2 id="search-criteria-title">Automatic opportunity search</h2>
+          <p className="eyebrow">{t("Daily discovery")}</p>
+          <h2 id="search-criteria-title">
+            {t("Automatic opportunity search")}
+          </h2>
           <p>
             {snapshot === null
-              ? "Not active · default schedule shown below"
-              : `${snapshot.state === "active" ? "Active" : "Paused"} · criteria version ${snapshot.version.toString()}`}
+              ? t("Not active · default schedule shown below")
+              : t("{{state}} · criteria version {{version}}", {
+                  state:
+                    snapshot.state === "active" ? t("Active") : t("Paused"),
+                  version: snapshot.version,
+                })}
             {" · "}
             {schedule.timezone} {schedule.windowStart}–{schedule.windowEnd}
           </p>
@@ -374,57 +411,60 @@ function SearchCriteriaPanel({
             disabled={status === "saving"}
             onClick={transition}
           >
-            {snapshot.state === "active" ? "Pause search" : "Resume search"}
+            {snapshot.state === "active"
+              ? t("Pause search")
+              : t("Resume search")}
           </button>
         )}
       </div>
       <p className="lead">
-        Role, skill, experience, location, work-preference and criteria changes
-        request rematching. Contact and presentation changes do not.
+        {t(
+          "Role, skill, experience, location, work-preference and criteria changes request rematching. Contact and presentation changes do not.",
+        )}
       </p>
       <form onSubmit={submit} noValidate>
         <label>
-          Target roles <span>Comma separated</span>
+          {t("Target roles")} <span>{t("Comma separated")}</span>
           <input
             name="targetRoles"
             defaultValue={snapshot?.criteria.targetRoles.join(", ") ?? ""}
           />
         </label>
         <label>
-          Locations <span>Comma separated</span>
+          {t("Locations")} <span>{t("Comma separated")}</span>
           <input
             name="locations"
             defaultValue={snapshot?.criteria.locations.join(", ") ?? ""}
           />
         </label>
         <label>
-          Remote policy
+          {t("Remote policy")}
           <select
             name="remotePolicy"
             defaultValue={snapshot?.criteria.remotePolicy ?? "any"}
           >
-            <option value="any">Any</option>
-            <option value="remote">Remote</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="onsite">On-site</option>
+            <option value="any">{t("Any")}</option>
+            <option value="remote">{t("Remote")}</option>
+            <option value="hybrid">{t("Hybrid")}</option>
+            <option value="onsite">{t("On-site")}</option>
           </select>
         </label>
         <label>
-          Contract types <span>Comma separated</span>
+          {t("Contract types")} <span>{t("Comma separated")}</span>
           <input
             name="contractTypes"
             defaultValue={snapshot?.criteria.contractTypes.join(", ") ?? ""}
           />
         </label>
         <label>
-          Exclusions <span>Optional, comma separated</span>
+          {t("Exclusions")} <span>{t("Optional, comma separated")}</span>
           <input
             name="exclusions"
             defaultValue={snapshot?.criteria.exclusions.join(", ") ?? ""}
           />
         </label>
         <label>
-          Minimum recommendation score
+          {t("Minimum recommendation score")}
           <input
             name="minimumScore"
             type="number"
@@ -434,14 +474,14 @@ function SearchCriteriaPanel({
           />
         </label>
         <label>
-          Timezone
+          {t("Timezone")}
           <select name="timezone" defaultValue={schedule.timezone}>
             <option value="Europe/Paris">Europe/Paris</option>
             <option value="UTC">UTC</option>
           </select>
         </label>
         <label>
-          Daily start
+          {t("Daily start")}
           <input
             name="windowStart"
             type="time"
@@ -449,7 +489,7 @@ function SearchCriteriaPanel({
           />
         </label>
         <label>
-          Daily end
+          {t("Daily end")}
           <input
             name="windowEnd"
             type="time"
@@ -468,10 +508,10 @@ function SearchCriteriaPanel({
             disabled={status === "saving"}
           >
             {status === "saving"
-              ? "Saving…"
+              ? t("Saving…")
               : snapshot === null
-                ? "Activate search"
-                : "Save criteria"}
+                ? t("Activate search")
+                : t("Save criteria")}
           </button>
         </div>
       </form>
@@ -531,6 +571,7 @@ function ProfileForm({
   onCancel(): void;
   onSave(input: ProfileItemInput): Promise<void>;
 }>) {
+  const { locale, t } = useI18n();
   const initial = editing === null ? null : inputFromItem(editing);
   const [kind, setKind] = useState<ProfileItemKind>(
     initial?.kind ?? "experience",
@@ -551,7 +592,10 @@ function ProfileForm({
     if (!parsed.success) {
       setStatus("validation");
       setMessage(
-        parsed.error.issues[0]?.message ?? "Review the highlighted values.",
+        locale === "en"
+          ? (parsed.error.issues[0]?.message ??
+              t("Review the highlighted values."))
+          : t("Review the highlighted values."),
       );
       return;
     }
@@ -567,8 +611,10 @@ function ProfileForm({
         );
         setMessage(
           error instanceof ProfileValidationError
-            ? "The service rejected these values. Review the form and try again."
-            : "This fact could not be saved. No changes were made.",
+            ? t(
+                "The service rejected these values. Review the form and try again.",
+              )
+            : t("This fact could not be saved. No changes were made."),
         );
       },
     );
@@ -577,14 +623,16 @@ function ProfileForm({
   return (
     <section className="profile-editor" aria-labelledby="profile-editor-title">
       <p className="eyebrow">
-        {editing === null ? "Add evidence" : "Correct evidence"}
+        {editing === null ? t("Add evidence") : t("Correct evidence")}
       </p>
       <h2 id="profile-editor-title">
-        {editing === null ? "Add a profile fact" : `Edit ${itemTitle(editing)}`}
+        {editing === null
+          ? t("Add a profile fact")
+          : t("Edit {{title}}", { title: itemTitle(editing) })}
       </h2>
       <form onSubmit={submit} noValidate>
         <label>
-          Fact type
+          {t("Fact type")}
           <select
             name="kind"
             value={kind}
@@ -593,9 +641,9 @@ function ProfileForm({
               setKind(event.target.value as ProfileItemKind);
             }}
           >
-            <option value="experience">Experience</option>
-            <option value="education">Education</option>
-            <option value="skill">Skill</option>
+            <option value="experience">{t("Experience")}</option>
+            <option value="education">{t("Education")}</option>
+            <option value="skill">{t("Skill")}</option>
           </select>
           {editing !== null && <input type="hidden" name="kind" value={kind} />}
         </label>
@@ -603,21 +651,21 @@ function ProfileForm({
         {kind === "experience" && (
           <>
             <label>
-              Role title
+              {t("Role title")}
               <input
                 name="title"
                 defaultValue={initial?.kind === kind ? initial.title : ""}
               />
             </label>
             <label>
-              Employer
+              {t("Employer")}
               <input
                 name="employer"
                 defaultValue={initial?.kind === kind ? initial.employer : ""}
               />
             </label>
             <label className="wide-field">
-              Description <span>Optional</span>
+              {t("Description")} <span>{t("Optional")}</span>
               <textarea
                 name="description"
                 rows={4}
@@ -630,14 +678,14 @@ function ProfileForm({
         {kind === "education" && (
           <>
             <label>
-              Institution
+              {t("Institution")}
               <input
                 name="institution"
                 defaultValue={initial?.kind === kind ? initial.institution : ""}
               />
             </label>
             <label>
-              Qualification
+              {t("Qualification")}
               <input
                 name="qualification"
                 defaultValue={
@@ -646,7 +694,7 @@ function ProfileForm({
               />
             </label>
             <label className="wide-field">
-              Field of study <span>Optional</span>
+              {t("Field of study")} <span>{t("Optional")}</span>
               <input
                 name="fieldOfStudy"
                 defaultValue={
@@ -660,30 +708,30 @@ function ProfileForm({
         {kind === "skill" ? (
           <>
             <label>
-              Skill name
+              {t("Skill name")}
               <input
                 name="name"
                 defaultValue={initial?.kind === kind ? initial.name : ""}
               />
             </label>
             <label>
-              Self-declared level <span>Optional</span>
+              {t("Self-declared level")} <span>{t("Optional")}</span>
               <select
                 name="level"
                 defaultValue={initial?.kind === kind ? initial.level : ""}
               >
-                <option value="">Not specified</option>
-                <option value="beginner">Beginner</option>
-                <option value="intermediate">Intermediate</option>
-                <option value="advanced">Advanced</option>
-                <option value="expert">Expert</option>
+                <option value="">{t("Not specified")}</option>
+                <option value="beginner">{t("Beginner")}</option>
+                <option value="intermediate">{t("Intermediate")}</option>
+                <option value="advanced">{t("Advanced")}</option>
+                <option value="expert">{t("Expert")}</option>
               </select>
             </label>
           </>
         ) : (
           <>
             <label>
-              Start date
+              {t("Start date")}
               <input
                 type="date"
                 name="startDate"
@@ -691,7 +739,7 @@ function ProfileForm({
               />
             </label>
             <label>
-              End date <span>Optional</span>
+              {t("End date")} <span>{t("Optional")}</span>
               <input
                 type="date"
                 name="endDate"
@@ -708,7 +756,7 @@ function ProfileForm({
                   setCurrent(event.target.checked);
                 }}
               />
-              This is current
+              {t("This is current")}
             </label>
           </>
         )}
@@ -726,10 +774,10 @@ function ProfileForm({
             disabled={status === "saving"}
           >
             {status === "saving"
-              ? "Saving…"
+              ? t("Saving…")
               : editing === null
-                ? "Add fact"
-                : "Save changes"}
+                ? t("Add fact")
+                : t("Save changes")}
           </button>
           {editing !== null && (
             <button
@@ -737,7 +785,7 @@ function ProfileForm({
               type="button"
               onClick={onCancel}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           )}
         </div>

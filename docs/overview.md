@@ -30,6 +30,15 @@ All `/app` routes are children of one authentication guard. The guard renders no
 while restoration is pending, redirects anonymous sessions to `/sign-in` with a validated local
 return path, and fails closed when restoration errors.
 
+## Interface languages
+
+All product-authored interface copy is served from the browser-side localization catalog. English
+and French are available from the public sign-in screen and the authenticated top bar. The initial
+choice follows a previously saved browser preference, then the browser language, with English as
+the fallback. Changing the language immediately updates copy, accessible labels, dates, numbers
+and the document language, and stores only the locale code in local storage. User-entered and
+service-provided source content is displayed as received rather than machine-translated.
+
 ## Profile onboarding and editor
 
 The protected `/app/profile` route loads owned profile facts through the local `ProfilePort`.

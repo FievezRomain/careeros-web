@@ -6,11 +6,6 @@ export interface FunnelPeriod {
 }
 
 const date = z.iso.date();
-const formatter = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-});
-
 function utcDate(day: string) {
   return new Date(`${day}T00:00:00Z`);
 }
@@ -46,7 +41,11 @@ export function selectedPeriod(
   return { from, to: shiftDay(through, 1) };
 }
 
-export function periodLabel(period: FunnelPeriod) {
+export function periodLabel(period: FunnelPeriod, locale = "en") {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
   const start = formatter.format(utcDate(period.from));
   const end = formatter.format(utcDate(lastDay(period)));
   return start === end ? `${start} UTC` : `${start} – ${end} UTC`;

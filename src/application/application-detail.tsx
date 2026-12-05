@@ -2,6 +2,7 @@ import { useCallback, useContext, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ResumeContext } from "../resume/resume-client";
+import { useI18n } from "../i18n/i18n";
 import {
   ApplicationContext,
   ApplicationError,
@@ -27,6 +28,7 @@ function ApprovalReceipt({
   client: ApplicationPort;
   approvalId: string;
 }) {
+  const { t, formatDate } = useI18n();
   const read = useCallback(
     async (signal: AbortSignal) => {
       const result = await client.receipt(
@@ -45,24 +47,29 @@ function ApprovalReceipt({
   if (receipt.state === "error")
     return (
       <p role="alert" className="error-message">
-        {failureMessage(receipt.error)}
+        {failureMessage(receipt.error, t)}
       </p>
     );
   if (receipt.state === "loading")
-    return <p role="status">Reading approval receipt…</p>;
+    return <p role="status">{t("Reading approval receipt…")}</p>;
   const result = receipt.data;
   return (
     <div className="application-receipt">
-      <p role="status">Package approval recorded.</p>
+      <p role="status">{t("Package approval recorded.")}</p>
       <p>
         <Link
           to={`/app/resumes/${result.package.resumeId}/${String(result.package.resumeVersion)}`}
         >
-          Approved resume version {result.package.resumeVersion}
+          {t("Approved resume version {{version}}", {
+            version: result.package.resumeVersion,
+          })}
         </Link>
         {" · "}
         <time dateTime={result.approvedAt}>
-          {new Date(result.approvedAt).toLocaleString()}
+          {formatDate(result.approvedAt, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
         </time>
       </p>
     </div>
@@ -81,6 +88,7 @@ function ApprovePackage({
   onApproval: (id: string) => void;
 }) {
   const resumes = useContext(ResumeContext);
+  const { t } = useI18n();
   const [confirmed, setConfirmed] = useState(false);
   const command = useApplicationCommand();
   const read = useCallback(
@@ -132,15 +140,15 @@ function ApprovePackage({
     <div>
       <p>
         <Link to={`/app/resumes/${resume.id}/${String(resume.version)}`}>
-          Review resume version {resume.version}
+          {t("Review resume version {{version}}", { version: resume.version })}
         </Link>
       </p>
       {view.state === "loading" && (
-        <p role="status">Checking the selected PDF…</p>
+        <p role="status">{t("Checking the selected PDF…")}</p>
       )}
       {view.state === "error" && (
         <p className="error-message" role="alert">
-          The selected resume could not be reviewed.
+          {t("The selected resume could not be reviewed.")}
         </p>
       )}
       {view.state === "ready" &&
@@ -161,25 +169,30 @@ function ApprovePackage({
                   setConfirmed(event.currentTarget.checked);
                 }}
               />
-              I approve this exact PDF and the pinned offer for my application
+              {t(
+                "I approve this exact PDF and the pinned offer for my application",
+              )}
             </label>
             <button
               type="submit"
               className="primary-button"
               disabled={!confirmed || command.busy}
             >
-              {command.busy ? "Approving…" : "Approve application package"}
+              {command.busy
+                ? t("Approving…")
+                : t("Approve application package")}
             </button>
             {command.error !== null && (
               <p role="alert" className="error-message">
-                {failureMessage(command.error)}
+                {failureMessage(command.error, t)}
               </p>
             )}
           </form>
         ) : (
           <p>
-            Choose a current approved PDF for this exact offer before approving
-            the package.
+            {t(
+              "Choose a current approved PDF for this exact offer before approving the package.",
+            )}
           </p>
         ))}
     </div>
@@ -198,6 +211,7 @@ export function ApplicationDetail({
   onApproval: (id: string) => void;
 }) {
   const client = useContext(ApplicationContext);
+  const { t } = useI18n();
   const [revision, setRevision] = useState(0);
   const refresh = () => {
     setRevision((value) => value + 1);
@@ -213,18 +227,20 @@ export function ApplicationDetail({
 
   return (
     <main className="page-content applications-page">
-      <nav className="job-nav" aria-label="Application navigation">
-        <Link to="/app/applications">All applications</Link>
+      <nav className="job-nav" aria-label={t("Application navigation")}>
+        <Link to="/app/applications">{t("All applications")}</Link>
       </nav>
-      <h1>Application</h1>
-      {view.state === "loading" && <p role="status">Loading application…</p>}
+      <h1>{t("Application")}</h1>
+      {view.state === "loading" && (
+        <p role="status">{t("Loading application…")}</p>
+      )}
       {view.state === "error" && (
         <>
           <p role="alert" className="error-message">
-            {failureMessage(view.error)}
+            {failureMessage(view.error, t)}
           </p>
           <button className="secondary-button" onClick={refresh} type="button">
-            Retry
+            {t("Retry")}
           </button>
         </>
       )}
@@ -232,17 +248,18 @@ export function ApplicationDetail({
         <>
           <div className="job-row-meta">
             <span className="application-status" data-status={view.data.status}>
-              {statusLabel[view.data.status]}
+              {statusLabel(view.data.status, t)}
             </span>
             <Link to={`/app/jobs/${view.data.opportunityVersionId}`}>
-              View pinned offer
+              {t("View pinned offer")}
             </Link>
           </div>
           <section className="job-panel" aria-labelledby="package-heading">
-            <h2 id="package-heading">Application package</h2>
+            <h2 id="package-heading">{t("Application package")}</h2>
             <p>
-              Package approval records your decision. Submit through the
-              employer’s channel and record the submission separately.
+              {t(
+                "Package approval records your decision. Submit through the employer’s channel and record the submission separately.",
+              )}
             </p>
             {approvalId && (
               <ApprovalReceipt
@@ -270,8 +287,9 @@ export function ApplicationDetail({
               (view.data.status === "draft" ||
                 view.data.status === "ready_for_approval") && (
                 <p>
-                  Open a reviewed resume for this offer and select this
-                  application to approve its package.
+                  {t(
+                    "Open a reviewed resume for this offer and select this application to approve its package.",
+                  )}
                 </p>
               )}
           </section>

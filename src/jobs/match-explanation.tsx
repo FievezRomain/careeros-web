@@ -1,5 +1,6 @@
 import type { Recommendation } from "./jobs-http";
 import { qualificationLabel } from "./qualification-label";
+import { useI18n } from "../i18n/i18n";
 
 const reasons: Record<Recommendation["reason"], string> = {
   qualified: "Meets your current search criteria.",
@@ -33,24 +34,39 @@ const uncertainties = {
 
 type Finding = Recommendation["match"]["findings"][number];
 
-function requiredEvidence(finding: Finding) {
+function requiredEvidence(
+  finding: Finding,
+  t: (message: string, values?: Record<string, string | number>) => string,
+) {
   const qualification = finding.qualification;
   if (qualification) {
     const required = qualificationLabel(
       qualification.unit,
       qualification.required,
+      t,
     );
     const confirmed =
       qualification.confirmed === null
-        ? "The profile value needs confirmation."
-        : `Profile confirms ${qualificationLabel(qualification.unit, qualification.confirmed)}.`;
-    return `Required ${required}. ${confirmed}`;
+        ? t("The profile value needs confirmation.")
+        : t("Profile confirms {{value}}.", {
+            value: qualificationLabel(
+              qualification.unit,
+              qualification.confirmed,
+              t,
+            ),
+          });
+    return t("Required {{required}}. {{confirmed}}", { required, confirmed });
   }
   const confirmed =
     finding.confirmedLevel === null
-      ? "No confirmed profile level."
-      : `Confirmed profile level ${String(finding.confirmedLevel)}.`;
-  return `Required level ${String(finding.minimumLevel)}. ${confirmed}`;
+      ? t("No confirmed profile level.")
+      : t("Confirmed profile level {{level}}.", {
+          level: finding.confirmedLevel,
+        });
+  return t("Required level {{level}}. {{confirmed}}", {
+    level: finding.minimumLevel,
+    confirmed,
+  });
 }
 
 export function MatchExplanation({
@@ -58,29 +74,43 @@ export function MatchExplanation({
 }: {
   recommendation: Recommendation;
 }) {
+  const { t } = useI18n();
   const { score, explanation, findings, limitation, hardConflicts } =
     recommendation.match;
   return (
     <>
       <p className="job-score">
-        {score === null ? "Score unavailable" : `${String(score)}% match`}
+        {score === null
+          ? t("Score unavailable")
+          : t("{{score}}% match", { score })}
       </p>
-      <p>{reasons[recommendation.reason]}</p>
+      <p>{t(reasons[recommendation.reason])}</p>
       <p>
-        {explanation.assessedRequirements} of {explanation.totalRequirements}{" "}
-        requirements assessed. Earned {explanation.earnedWeight} of{" "}
-        {explanation.assessedWeight} assessed weight.
+        {t(
+          "{{assessed}} of {{total}} requirements assessed. Earned {{earned}} of {{weight}} assessed weight.",
+          {
+            assessed: explanation.assessedRequirements,
+            total: explanation.totalRequirements,
+            earned: explanation.earnedWeight,
+            weight: explanation.assessedWeight,
+          },
+        )}
       </p>
       {explanation.uncertainty && (
         <p>
-          {uncertainties[explanation.uncertainty]} Unknown requirements are
-          excluded from the score.
+          {t(uncertainties[explanation.uncertainty])}{" "}
+          {t("Unknown requirements are excluded from the score.")}
         </p>
       )}
       {explanation.scoreBounds && (
         <p>
-          Possible score after resolving unknowns:{" "}
-          {explanation.scoreBounds.minimum}–{explanation.scoreBounds.maximum}%.
+          {t(
+            "Possible score after resolving unknowns: {{minimum}}–{{maximum}}%.",
+            {
+              minimum: explanation.scoreBounds.minimum,
+              maximum: explanation.scoreBounds.maximum,
+            },
+          )}
         </p>
       )}
       <p>{limitation}</p>
@@ -89,15 +119,22 @@ export function MatchExplanation({
           {findings.map((finding) => (
             <li key={finding.requirementId}>
               <blockquote>{finding.statement}</blockquote>
-              <strong>{statuses[finding.status]}</strong>
+              <strong>{t(statuses[finding.status])}</strong>
               {hardConflicts.includes(finding.requirementId) && (
-                <p className="error-message">Hard eligibility conflict</p>
+                <p className="error-message">
+                  {t("Hard eligibility conflict")}
+                </p>
               )}
               <p>
-                {requiredEvidence(finding)} Weight {finding.weight}.{" "}
+                {requiredEvidence(finding, t)}{" "}
                 {finding.earnedWeight === null
-                  ? "Excluded from the score."
-                  : `Contribution ${String(finding.earnedWeight)}.`}
+                  ? t("Weight {{weight}}. Excluded from the score.", {
+                      weight: finding.weight,
+                    })
+                  : t("Weight {{weight}}. Contribution {{contribution}}.", {
+                      weight: finding.weight,
+                      contribution: finding.earnedWeight,
+                    })}
               </p>
             </li>
           ))}

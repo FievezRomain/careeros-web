@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../auth/auth-context";
 import { pipelineLink } from "../application/application-navigation";
+import { useI18n } from "../i18n/i18n";
 import type { RecommendationSummary } from "../jobs/jobs-http";
 import { AtsReport } from "./ats-report";
 import {
@@ -27,11 +28,12 @@ const errors: Record<string, string> = {
 };
 
 function Feedback({ error }: { error: unknown }) {
+  const { t } = useI18n();
   if (error === null) return null;
   const message = error instanceof ResumeError ? errors[error.kind] : undefined;
   return (
     <div role="alert" className="error-message">
-      <p>{message ?? "The resume service is unavailable. You can retry."}</p>
+      <p>{t(message ?? "The resume service is unavailable. You can retry.")}</p>
       {error instanceof ResumeError && error.missing.length > 0 && (
         <ul>
           {error.missing.map((item) => (
@@ -40,10 +42,10 @@ function Feedback({ error }: { error: unknown }) {
         </ul>
       )}
       {error instanceof ResumeError && error.kind === "stale_snapshot" && (
-        <Link to="/app/jobs">Refresh recommendations</Link>
+        <Link to="/app/jobs">{t("Refresh recommendations")}</Link>
       )}
       {error instanceof ResumeError && error.kind === "missing_facts" && (
-        <Link to="/app/profile">Review profile facts</Link>
+        <Link to="/app/profile">{t("Review profile facts")}</Link>
       )}
     </div>
   );
@@ -56,6 +58,7 @@ export function ResumeAction({
 }) {
   const client = useContext(ResumeContext);
   const navigate = useNavigate();
+  const { t } = useI18n();
   const active = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -67,7 +70,11 @@ export function ResumeAction({
   );
   if (recommendation.match.sourceAccess === "external_to_verify")
     return (
-      <p>Verify or manually import the full offer before creating a resume.</p>
+      <p>
+        {t(
+          "Verify or manually import the full offer before creating a resume.",
+        )}
+      </p>
     );
   const pins = pinsSchema.safeParse({
     recommendationId: recommendation.recommendationId,
@@ -111,7 +118,7 @@ export function ResumeAction({
           void create();
         }}
       >
-        {pending ? "Creating resume…" : "Create resume"}
+        {pending ? t("Creating resume…") : t("Create resume")}
       </button>
       <Feedback error={error} />
     </div>
@@ -128,6 +135,7 @@ function Review({
   number: number;
 }) {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [loaded, setLoaded] = useState<{
     review: ResumeReview;
     url: string;
@@ -163,7 +171,7 @@ function Review({
 
   if (!loaded)
     return error === null ? (
-      <p role="status">Loading resume preview…</p>
+      <p role="status">{t("Loading resume preview…")}</p>
     ) : (
       <>
         <Feedback error={error} />
@@ -176,7 +184,7 @@ function Review({
               setPreviewAttempt((attempt) => attempt + 1);
             }}
           >
-            Retry preview
+            {t("Retry preview")}
           </button>
         )}
       </>
@@ -231,29 +239,33 @@ function Review({
 
   return (
     <>
-      <h1>Review resume version {number}</h1>
+      <h1>{t("Review resume version {{version}}", { version: number })}</h1>
       {!review.current && (
         <p role="alert">
-          A source fact changed.{" "}
-          <Link to="/app/jobs">Refresh recommendations</Link> to create an
-          updated version.
+          {t("A source fact changed.")}{" "}
+          <Link to="/app/jobs">{t("Refresh recommendations")}</Link>{" "}
+          {t("to create an updated version.")}
         </p>
       )}
       {missing.length > 0 && (
         <section>
-          <h2>Facts to confirm</h2>
+          <h2>{t("Facts to confirm")}</h2>
           <ul>
             {missing.map((item) => (
               <li key={item.requirementId}>{item.statement}</li>
             ))}
           </ul>
-          <Link to="/app/profile">Review profile facts</Link>
+          <Link to="/app/profile">{t("Review profile facts")}</Link>
         </section>
       )}
-      <iframe className="resume-preview" title="Resume PDF preview" src={url} />
+      <iframe
+        className="resume-preview"
+        title={t("Resume PDF preview")}
+        src={url}
+      />
       <p>
         <a download="resume.pdf" href={url}>
-          Download preview
+          {t("Download preview")}
         </a>
       </p>
       {pdf && (
@@ -266,8 +278,8 @@ function Review({
       {review.approval && (
         <p role="status">
           {review.eligibleForPackage
-            ? "This version is approved for a package."
-            : "This version has a historical approval."}
+            ? t("This version is approved for a package.")
+            : t("This version has a historical approval.")}
         </p>
       )}
       {review.current &&
@@ -285,7 +297,7 @@ function Review({
                 },
               )}
             >
-              Use this PDF in an application
+              {t("Use this PDF in an application")}
             </Link>
           </p>
         )}
@@ -299,8 +311,9 @@ function Review({
                 setConfirmed(event.target.checked);
               }}
             />
-            I reviewed this PDF and approve this version for an application
-            package.
+            {t(
+              "I reviewed this PDF and approve this version for an application package.",
+            )}
           </label>
           <button
             className="primary-button"
@@ -310,7 +323,9 @@ function Review({
               void send("approve");
             }}
           >
-            {pending === "approve" ? "Approving…" : "Approve this version"}
+            {pending === "approve"
+              ? t("Approving…")
+              : t("Approve this version")}
           </button>
         </>
       )}
@@ -323,7 +338,7 @@ function Review({
             void send("regenerate");
           }}
         >
-          {pending === "regenerate" ? "Generating…" : "Regenerate resume"}
+          {pending === "regenerate" ? t("Generating…") : t("Regenerate resume")}
         </button>
       )}
       <Feedback error={error} />
@@ -335,11 +350,12 @@ export function ResumeReviewPage() {
   const client = useContext(ResumeContext);
   const { state } = useAuth();
   const { id, version } = useParams();
+  const { t } = useI18n();
   const subject =
     state.status === "authenticated" ? state.session.user.subject : "";
   return (
     <main className="page-content">
-      <Link to="/app/jobs">Back to recommendations</Link>
+      <Link to="/app/jobs">{t("Back to recommendations")}</Link>
       {client && id && version ? (
         <Review
           key={JSON.stringify([subject, id, version])}

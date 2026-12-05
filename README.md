@@ -21,6 +21,9 @@ See [docs/overview.md](docs/overview.md) and the central [CareerOS workspace](ht
 
 CareerOS Web is a React/TypeScript SPA built with Vite. It requires Node.js 22.12 or newer.
 
+The interface supports English and French. Use the language selector on the sign-in screen or in
+the authenticated top bar; the preference is kept in the current browser.
+
 ```powershell
 npm ci
 Copy-Item .env.example .env

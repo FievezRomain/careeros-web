@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState, type SubmitEvent } from "react";
 
 import { useAuth } from "../auth/auth-context";
+import { useI18n } from "../i18n/i18n";
 import {
   AnalyticsContext,
   AnalyticsError,
@@ -23,21 +24,12 @@ const stageLabels: Record<FunnelStage, string> = {
   offered: "Offers received",
   accepted: "Offers accepted",
 };
-const integer = new Intl.NumberFormat("en");
-const percent = new Intl.NumberFormat("en", {
-  style: "percent",
-  maximumFractionDigits: 1,
-});
 
 type ReadState =
   { kind: "ready"; report: FunnelReport } | { kind: "denied" | "unavailable" };
 interface ReadResult {
   request: FunnelPeriod;
   state: ReadState;
-}
-
-function shownCount(value: number | null) {
-  return value === null ? "Unavailable" : integer.format(value);
 }
 
 function Milestone({
@@ -51,6 +43,7 @@ function Milestone({
   maximum: number;
   detail?: string;
 }) {
+  const { t, formatNumber } = useI18n();
   return (
     <div className="analytics-milestone">
       <dt>
@@ -71,7 +64,7 @@ function Milestone({
           )}
         </span>
         <strong className={count === null ? "analytics-muted" : undefined}>
-          {shownCount(count)}
+          {count === null ? t("Unavailable") : formatNumber(count)}
         </strong>
       </dd>
     </div>
@@ -79,6 +72,7 @@ function Milestone({
 }
 
 function AnalyticsReport({ report }: { report: FunnelReport }) {
+  const { locale, t, formatNumber } = useI18n();
   const { counts, period, conversions } = report;
   const maximum = Math.max(
     1,
@@ -87,12 +81,12 @@ function AnalyticsReport({ report }: { report: FunnelReport }) {
   return (
     <section aria-labelledby="analytics-report-period">
       <header className="analytics-report-heading">
-        <h2 id="analytics-report-period">{periodLabel(period)}</h2>
-        <p>Milestones recorded for your account during this period.</p>
+        <h2 id="analytics-report-period">{periodLabel(period, locale)}</h2>
+        <p>{t("Milestones recorded for your account during this period.")}</p>
       </header>
       {Object.values(counts).every((value) => value === null) && (
         <p className="analytics-empty">
-          No milestone counts are available for this period.
+          {t("No milestone counts are available for this period.")}
         </p>
       )}
       <div className="analytics-report-grid">
@@ -100,41 +94,41 @@ function AnalyticsReport({ report }: { report: FunnelReport }) {
           className="analytics-panel"
           aria-labelledby="analytics-milestones"
         >
-          <h3 id="analytics-milestones">Milestones</h3>
+          <h3 id="analytics-milestones">{t("Milestones")}</h3>
           <dl className="analytics-milestones">
             <Milestone
-              label={stageLabels.detected}
+              label={t(stageLabels.detected)}
               count={counts.detected}
               maximum={maximum}
             />
             <Milestone
-              label={stageLabels.saved}
+              label={t(stageLabels.saved)}
               count={counts.saved}
               maximum={maximum}
             />
             <Milestone
-              label="Resumes validated"
+              label={t("Resumes validated")}
               count={null}
               maximum={maximum}
-              detail="Waiting for resume validation events."
+              detail={t("Waiting for resume validation events.")}
             />
             <Milestone
-              label={stageLabels.applied}
+              label={t(stageLabels.applied)}
               count={counts.applied}
               maximum={maximum}
             />
             <Milestone
-              label={stageLabels.interviewed}
+              label={t(stageLabels.interviewed)}
               count={counts.interviewed}
               maximum={maximum}
             />
             <Milestone
-              label={stageLabels.offered}
+              label={t(stageLabels.offered)}
               count={counts.offered}
               maximum={maximum}
             />
             <Milestone
-              label={stageLabels.accepted}
+              label={t(stageLabels.accepted)}
               count={counts.accepted}
               maximum={maximum}
             />
@@ -144,10 +138,11 @@ function AnalyticsReport({ report }: { report: FunnelReport }) {
           className="analytics-panel"
           aria-labelledby="analytics-conversions"
         >
-          <h3 id="analytics-conversions">Observed conversions</h3>
+          <h3 id="analytics-conversions">{t("Observed conversions")}</h3>
           <p>
-            Each rate follows the same applications between stages in the
-            selected period.
+            {t(
+              "Each rate follows the same applications between stages in the selected period.",
+            )}
           </p>
           <ul className="analytics-conversions">
             {conversions.map(
@@ -155,15 +150,23 @@ function AnalyticsReport({ report }: { report: FunnelReport }) {
                 <li key={fromStage}>
                   <div>
                     <h4>
-                      {stageLabels[fromStage]} → {stageLabels[toStage]}
+                      {t(stageLabels[fromStage])} → {t(stageLabels[toStage])}
                     </h4>
                     <p>
-                      Reached next stage{" "}
-                      <strong>{shownCount(numerator)}</strong>
+                      {t("Reached next stage")}{" "}
+                      <strong>
+                        {numerator === null
+                          ? t("Unavailable")
+                          : formatNumber(numerator)}
+                      </strong>
                       <span aria-hidden="true"> · </span>
                       <span className="analytics-cohort-size">
-                        Starting cohort{" "}
-                        <strong>{shownCount(denominator)}</strong>
+                        {t("Starting cohort")}{" "}
+                        <strong>
+                          {denominator === null
+                            ? t("Unavailable")
+                            : formatNumber(denominator)}
+                        </strong>
                       </span>
                     </p>
                   </div>
@@ -172,7 +175,12 @@ function AnalyticsReport({ report }: { report: FunnelReport }) {
                       rate === null ? "analytics-muted" : "analytics-rate"
                     }
                   >
-                    {rate === null ? "Unavailable" : percent.format(rate)}
+                    {rate === null
+                      ? t("Unavailable")
+                      : formatNumber(rate, {
+                          style: "percent",
+                          maximumFractionDigits: 1,
+                        })}
                   </strong>
                 </li>
               ),
@@ -186,6 +194,7 @@ function AnalyticsReport({ report }: { report: FunnelReport }) {
 
 function AnalyticsDashboard() {
   const analytics = useContext(AnalyticsContext);
+  const { t } = useI18n();
   const [request, setRequest] = useState(initialPeriod);
   const [from, setFrom] = useState(request.from);
   const [through, setThrough] = useState(() => lastDay(request));
@@ -227,12 +236,16 @@ function AnalyticsDashboard() {
     <main className="page-content analytics-page">
       <header className="analytics-header">
         <div>
-          <h1>Analytics</h1>
-          <p>Track your job search activity from recommendations to offers.</p>
+          <h1>{t("Analytics")}</h1>
+          <p>
+            {t(
+              "Track your job search activity from recommendations to offers.",
+            )}
+          </p>
         </div>
         <form className="analytics-filter" onSubmit={applyPeriod} noValidate>
           <label>
-            <span>From (UTC)</span>
+            <span>{t("From (UTC)")}</span>
             <input
               type="date"
               value={from}
@@ -244,7 +257,7 @@ function AnalyticsDashboard() {
             />
           </label>
           <label>
-            <span>Through (UTC)</span>
+            <span>{t("Through (UTC)")}</span>
             <input
               type="date"
               value={through}
@@ -256,22 +269,24 @@ function AnalyticsDashboard() {
             />
           </label>
           <button className="primary-button" type="submit">
-            Apply period
+            {t("Apply period")}
           </button>
           {dateError && (
             <p className="analytics-date-error" role="alert">
-              Enter a valid start and end date in chronological order.
+              {t("Enter a valid start and end date in chronological order.")}
             </p>
           )}
         </form>
       </header>
-      {state === null && <p role="status">Loading analytics…</p>}
+      {state === null && <p role="status">{t("Loading analytics…")}</p>}
       {state?.kind === "denied" && (
-        <p role="alert">Analytics access is unavailable for this session.</p>
+        <p role="alert">
+          {t("Analytics access is unavailable for this session.")}
+        </p>
       )}
       {state?.kind === "unavailable" && (
         <div className="analytics-error">
-          <p role="alert">Analytics is temporarily unavailable.</p>
+          <p role="alert">{t("Analytics is temporarily unavailable.")}</p>
           <button
             className="secondary-button"
             type="button"
@@ -279,7 +294,7 @@ function AnalyticsDashboard() {
               setRequest({ ...request });
             }}
           >
-            Try again
+            {t("Try again")}
           </button>
         </div>
       )}
