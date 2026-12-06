@@ -112,7 +112,7 @@ export const searchScheduleSchema = z
   });
 
 export const searchCriteriaInputSchema = z.object({
-  targetRoles: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
+  targetRoles: z.array(z.string().trim().min(1).max(200)).max(20),
   locations: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
   remotePolicy: z.enum(["remote", "hybrid", "onsite", "any"]),
   contractTypes: z.array(z.string().trim().min(1).max(100)).min(1).max(10),

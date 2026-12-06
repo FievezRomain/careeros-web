@@ -424,7 +424,7 @@ function SearchCriteriaPanel({
       </p>
       <form onSubmit={submit} noValidate>
         <label>
-          {t("Target roles")} <span>{t("Comma separated")}</span>
+          {t("Role hints")} <span>{t("Optional, comma separated")}</span>
           <input
             name="targetRoles"
             defaultValue={snapshot?.criteria.targetRoles.join(", ") ?? ""}
