@@ -260,6 +260,21 @@ const french: Record<string, string> = {
   "Role, skill, experience, location, work-preference and criteria changes request rematching. Contact and presentation changes do not.":
     "Les modifications de poste, compétence, expérience, lieu, préférence de travail et critères relancent la correspondance. Les modifications de contact et de présentation ne la relancent pas.",
   "Role hints": "Intitulés indicatifs",
+  "Hybrid cadence (optional)": "Rythme hybride (facultatif)",
+  "Cadence unit": "Unité du rythme",
+  "Minimum remote days per week": "Minimum de jours en télétravail par semaine",
+  "Maximum on-site days per month": "Maximum de jours sur site par mois",
+  "Number of days": "Nombre de jours",
+  "Cadence strength": "Importance du rythme",
+  Preferred: "Souhaité",
+  Required: "Obligatoire",
+  "Required hybrid cadence is incompatible.":
+    "Le rythme hybride exigé est incompatible.",
+  "Hybrid cadence to verify.": "Rythme hybride à vérifier.",
+  "Hybrid cadence matches your preference.":
+    "Le rythme hybride correspond à ta préférence.",
+  "Hybrid cadence differs from your preference.":
+    "Le rythme hybride diffère de ta préférence.",
   "Comma separated": "Séparés par des virgules",
   Locations: "Lieux",
   "Remote policy": "Politique de télétravail",

@@ -273,6 +273,36 @@ describe("ProfilePage", () => {
     expect(profile.searchStateCalls[0]?.idempotencyKey).toMatch(/^search-/);
   });
 
+  it("saves a required monthly hybrid cadence", async () => {
+    const profile = new FakeProfile([]);
+    renderProfile(profile);
+    const user = userEvent.setup();
+    await screen.findByText(/not active · default schedule/i);
+    expect(screen.queryByLabelText(/number of days/i)).toBeNull();
+    await user.selectOptions(screen.getByLabelText(/remote policy/i), "hybrid");
+    await user.selectOptions(
+      screen.getByLabelText(/cadence unit/i),
+      "onsite_days_per_month",
+    );
+    await user.type(screen.getByLabelText(/number of days/i), "6");
+    await user.selectOptions(
+      screen.getByLabelText(/cadence strength/i),
+      "required",
+    );
+    await user.type(screen.getByLabelText(/^locations/i), "Paris");
+    await user.type(screen.getByLabelText(/contract types/i), "CDI");
+    await user.click(screen.getByRole("button", { name: /activate search/i }));
+    expect(profile.searchSaveCalls[0]?.input).toMatchObject({
+      targetRoles: [],
+      remotePolicy: "hybrid",
+      hybridCadence: {
+        unit: "onsite_days_per_month",
+        days: 6,
+        strength: "required",
+      },
+    });
+  });
+
   it("rejects incomplete search criteria before transport", async () => {
     const profile = new FakeProfile([]);
     renderProfile(profile);
