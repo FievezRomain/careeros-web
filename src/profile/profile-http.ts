@@ -1,6 +1,7 @@
 import type { AccessTokenPort } from "../auth/session";
 import {
   directionSuggestionsSchema,
+  roleSuggestionsSchema,
   profileItemPageSchema,
   profileItemSchema,
   searchCriteriaSnapshotSchema,
@@ -88,6 +89,19 @@ export class HttpProfile implements ProfilePort {
     if (!parsed.success)
       throw new ProfileUnavailableError("Invalid career-direction response.");
     return parsed.data.suggestions;
+  }
+
+  async suggestRoleFamilies(): Promise<readonly string[]> {
+    const response = await this.#request(
+      "/v1/profile/search-criteria/role-suggestions",
+      {
+        method: "POST",
+      },
+    );
+    const parsed = roleSuggestionsSchema.safeParse(await this.#json(response));
+    if (!parsed.success)
+      throw new ProfileUnavailableError("Invalid role-suggestion response.");
+    return parsed.data.roles;
   }
 
   async saveSearchCriteria(

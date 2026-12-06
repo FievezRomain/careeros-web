@@ -236,6 +236,7 @@ export function ProfilePage() {
         onSave={saveSearch}
         onTransition={transitionSearch}
         onSuggestDirection={(text) => profile.suggestCareerDirection(text)}
+        onSuggestRoles={() => profile.suggestRoleFamilies()}
       />
 
       <div className="profile-layout">
@@ -298,7 +299,11 @@ export function ProfilePage() {
 }
 
 function listField(form: FormData, name: string): string[] {
-  return field(form, name)
+  return commaSeparatedValues(field(form, name));
+}
+
+function commaSeparatedValues(value: string): string[] {
+  return value
     .split(",")
     .map((value) => value.trim())
     .filter((value) => value.length > 0);
@@ -307,8 +312,10 @@ function listField(form: FormData, name: string): string[] {
 function searchDraftFromForm(form: FormData) {
   const remotePolicy = field(form, "remotePolicy");
   const cadenceDays = field(form, "cadenceDays");
+  const directionRoleFamilies = listField(form, "directionRoleFamilies");
   return {
     targetRoles: listField(form, "targetRoles"),
+    ...(directionRoleFamilies.length ? { directionRoleFamilies } : {}),
     locations: listField(form, "locations"),
     remotePolicy,
     ...(remotePolicy === "hybrid" && cadenceDays !== ""
@@ -336,6 +343,7 @@ function SearchCriteriaPanel({
   onSave,
   onTransition,
   onSuggestDirection,
+  onSuggestRoles,
 }: Readonly<{
   snapshot: SearchCriteriaSnapshot | null;
   onSave(input: SearchCriteriaInput): Promise<void>;
@@ -343,6 +351,7 @@ function SearchCriteriaPanel({
   onSuggestDirection: React.ComponentProps<
     typeof CareerDirectionField
   >["onSuggest"];
+  onSuggestRoles(): Promise<readonly string[]>;
 }>) {
   const { locale, t } = useI18n();
   const [remotePolicy, setRemotePolicy] = useState(
@@ -356,6 +365,14 @@ function SearchCriteriaPanel({
       confirmedEvidence: [],
     },
   );
+  const [roleFamilies, setRoleFamilies] = useState(
+    snapshot?.criteria.directionRoleFamilies?.join(", ") ?? "",
+  );
+  const [roleSuggestions, setRoleSuggestions] = useState<readonly string[]>([]);
+  const [roleStatus, setRoleStatus] = useState<
+    "idle" | "loading" | "empty" | "error"
+  >("idle");
+  const approvedRoles = commaSeparatedValues(roleFamilies);
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [message, setMessage] = useState("");
   const schedule = snapshot?.schedule ?? {
@@ -363,6 +380,17 @@ function SearchCriteriaPanel({
     windowStart: "08:00",
     windowEnd: "10:00",
   };
+
+  async function suggestRoles() {
+    setRoleStatus("loading");
+    try {
+      const suggestions = await onSuggestRoles();
+      setRoleSuggestions(suggestions);
+      setRoleStatus(suggestions.length ? "idle" : "empty");
+    } catch {
+      setRoleStatus("error");
+    }
+  }
 
   const submit = (event: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
     event.preventDefault();
@@ -466,6 +494,61 @@ function SearchCriteriaPanel({
             onChange={setDirection}
             onSuggest={onSuggestDirection}
           />
+        </div>
+        <div className="wide-field">
+          <label>
+            {t("Approved role families")}
+            <input
+              name="directionRoleFamilies"
+              value={roleFamilies}
+              onChange={(event) => setRoleFamilies(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={roleStatus === "loading"}
+            onClick={() => void suggestRoles()}
+          >
+            {t("Suggest roles from your saved profile")}
+          </button>
+          {roleStatus === "loading" && (
+            <p role="status">{t("Looking for suggestions…")}</p>
+          )}
+          {roleStatus === "empty" && (
+            <p role="status">
+              {t(
+                "No role families could be suggested from your saved profile.",
+              )}
+            </p>
+          )}
+          {roleStatus === "error" && (
+            <p role="status">
+              {t(
+                "Role suggestions are unavailable. You can still add your own.",
+              )}
+            </p>
+          )}
+          {roleSuggestions
+            .filter(
+              (suggestion) =>
+                !approvedRoles.some(
+                  (role) => role.toLowerCase() === suggestion.toLowerCase(),
+                ),
+            )
+            .map((suggestion) => (
+              <button
+                type="button"
+                className="secondary-button"
+                key={suggestion}
+                disabled={approvedRoles.length >= 10}
+                onClick={() =>
+                  setRoleFamilies([...approvedRoles, suggestion].join(", "))
+                }
+              >
+                {t("Keep {{role}}", { role: suggestion })}
+              </button>
+            ))}
         </div>
         <label>
           {t("Locations")} <span>{t("Comma separated")}</span>

@@ -143,6 +143,9 @@ export const directionSelectionSchema = directionSuggestionSchema.extend({
 export const directionSuggestionsSchema = z.object({
   suggestions: directionSuggestionSchema.array().max(20),
 });
+export const roleSuggestionsSchema = z.object({
+  roles: z.string().trim().min(2).max(60).array().max(10),
+});
 const careerDirectionSchema = z.object({
   text: z.string().trim().min(1).max(4000),
   preferences: directionSelectionSchema.array().max(20),
@@ -154,6 +157,7 @@ export type CareerDirection = z.infer<typeof careerDirectionSchema>;
 
 export const searchCriteriaInputSchema = z.object({
   careerDirection: careerDirectionSchema.optional(),
+  directionRoleFamilies: roleSuggestionsSchema.shape.roles.optional(),
   targetRoles: z.array(z.string().trim().min(1).max(200)).max(20),
   locations: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
   remotePolicy: z.enum(["remote", "hybrid", "onsite", "any"]),

@@ -67,6 +67,7 @@ const recommendationSummary = z.object({
   employer: z.string().nullable(),
   state: z.enum(["active", "inactive", "unassessed"]),
   hybridCadenceFit: z.enum(["matches", "differs", "unknown"]).optional(),
+  directionAlignment: z.enum(["evidenced", "unknown"]).optional(),
   match: matches.extend({ score: score.nullable() }),
 });
 const recommendation = recommendationSummary.extend({

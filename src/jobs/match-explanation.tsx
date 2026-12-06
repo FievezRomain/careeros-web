@@ -24,6 +24,10 @@ export const cadenceDetails = {
   differs: "Hybrid cadence differs from your preference.",
   unknown: "Hybrid cadence to verify.",
 };
+export const directionDetails = {
+  evidenced: "The title reflects a role family in your career direction.",
+  unknown: "Alignment with your career direction is unverified.",
+};
 
 const statuses = {
   satisfied: "Satisfied",
@@ -94,6 +98,9 @@ export function MatchExplanation({
       <p>{t(reasons[recommendation.reason])}</p>
       {recommendation.hybridCadenceFit && (
         <p>{t(cadenceDetails[recommendation.hybridCadenceFit])}</p>
+      )}
+      {recommendation.directionAlignment && (
+        <p>{t(directionDetails[recommendation.directionAlignment])}</p>
       )}
       <p>
         {t(
