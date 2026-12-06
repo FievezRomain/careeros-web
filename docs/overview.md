@@ -21,10 +21,14 @@ The React application is a public OIDC client. `OidcSession` is the only adapter
 session restoration, sign-in, callback completion and sign-out replaceable and deterministic in
 tests.
 
-Authorization Code with PKCE is mandatory. No browser client secret exists. OIDC user and
-transaction state are stored in `sessionStorage`, never in `localStorage`, and the UI receives only
-the subject and display name rather than raw tokens. Provider failures are translated to stable
-messages without logging authorization responses.
+Authorization Code with PKCE is mandatory. The OAuth transaction uses `sessionStorage`. OIDC user
+state uses origin-scoped storage so a person can close and reopen the same browser. The UI receives
+the subject and display name. Provider failures use stable messages and omit token responses.
+
+A foreground return or trusted interaction starts a five-day inactivity window. The adapter
+renews on use with short, rotating Keycloak tokens, coordinates refreshes across tabs when Web Locks
+are available, and clears local state across tabs on sign-out. Background reads cannot extend
+the window. Keycloak enforces the underlying SSO policy and revocation.
 
 All `/app` routes are children of one authentication guard. The guard renders no private shell
 while restoration is pending, redirects anonymous sessions to `/sign-in` with a validated local

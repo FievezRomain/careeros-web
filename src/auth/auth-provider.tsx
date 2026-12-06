@@ -15,23 +15,32 @@ export function AuthProvider({
 
   useEffect(() => {
     let active = true;
-    const restore = () => {
-      void sessionPort.restore().then(
+    let request = 0;
+    const restore = (used = false) => {
+      const current = ++request;
+      void sessionPort.restore(used).then(
         (session) => {
-          if (!active) return;
-          setState(
-            session === null
-              ? { status: "anonymous" }
-              : { status: "authenticated", session },
-          );
+          if (!active || current !== request) return;
+          setState((previous) => {
+            if (session === null) return { status: "anonymous" };
+            if (
+              previous.status === "authenticated" &&
+              previous.session.user.subject === session.user.subject &&
+              previous.session.user.displayName === session.user.displayName
+            )
+              return previous;
+            return { status: "authenticated", session };
+          });
         },
         () => {
-          if (active) setState({ status: "error" });
+          if (active && current === request) setState({ status: "error" });
         },
       );
     };
-    restore();
-    const unsubscribe = sessionPort.onSessionChanged(restore);
+    restore(document.visibilityState === "visible");
+    const unsubscribe = sessionPort.onSessionChanged(() => {
+      restore();
+    });
     return () => {
       active = false;
       unsubscribe();

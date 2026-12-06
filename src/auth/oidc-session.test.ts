@@ -3,7 +3,7 @@ import {
   WebStorageStateStore,
   type SignoutRedirectArgs,
 } from "oidc-client-ts";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WebEnvironment } from "../config/environment";
 import {
@@ -20,6 +20,11 @@ const environment: WebEnvironment = {
   VITE_PROFILE_API_BASE_URL: "https://profile.example.invalid",
 };
 
+beforeEach(() => {
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+});
+
 function user(
   options: Readonly<{
     expiresAt?: number;
@@ -31,6 +36,7 @@ function user(
 ): User {
   return new User({
     access_token: "synthetic-access-token",
+    refresh_token: "synthetic-refresh-token",
     token_type: "Bearer",
     profile: {
       sub: "synthetic-user-001",
@@ -69,7 +75,14 @@ function fakeManager(initialUser: User | null) {
       redirectState = args?.state;
       return Promise.resolve();
     },
-    signinRedirectCallback: () => Promise.resolve(callbackUser),
+    signinRedirectCallback: () => {
+      currentUser = callbackUser;
+      return Promise.resolve(callbackUser);
+    },
+    signinSilent: vi.fn(() => {
+      currentUser = user();
+      return Promise.resolve(currentUser);
+    }),
     signoutRedirect: (args) => {
       signoutArgs = args;
       return Promise.resolve();
@@ -88,20 +101,6 @@ function fakeManager(initialUser: User | null) {
       },
       removeUserUnloaded: () => {
         removedEvents.push("unloaded");
-      },
-      addUserSignedOut: () => {
-        addedEvents.push("signedOut");
-        return () => undefined;
-      },
-      removeUserSignedOut: () => {
-        removedEvents.push("signedOut");
-      },
-      addAccessTokenExpired: () => {
-        addedEvents.push("expired");
-        return () => undefined;
-      },
-      removeAccessTokenExpired: () => {
-        removedEvents.push("expired");
       },
     },
   };
@@ -139,6 +138,22 @@ describe("oidcSettings", () => {
     expect(settings.scope?.split(" ")).toContain("ats:extractions:read");
     expect(settings).not.toHaveProperty("client_secret");
   });
+
+  it("keeps user state across browser restarts and authorization state within the tab", async () => {
+    const settings = oidcSettings(environment, window.localStorage);
+    await settings.userStore?.set("synthetic-user", "fixture-user");
+    await settings.stateStore?.set("synthetic-transaction", "fixture-state");
+
+    expect(window.localStorage.getItem("careeros.user.synthetic-user")).toBe(
+      "fixture-user",
+    );
+    expect(
+      window.localStorage.getItem("careeros.state.synthetic-transaction"),
+    ).toBeNull();
+    expect(
+      window.sessionStorage.getItem("careeros.state.synthetic-transaction"),
+    ).toBe("fixture-state");
+  });
 });
 
 describe("OidcSession", () => {
@@ -150,6 +165,7 @@ describe("OidcSession", () => {
       fake.manager,
     );
 
+    await session.completeSignIn();
     await expect(session.restore()).resolves.toEqual({
       user: { subject: "synthetic-user-001", displayName: "Synthetic Person" },
     });
@@ -167,13 +183,14 @@ describe("OidcSession", () => {
       fakeManager(null).manager,
     );
 
+    await active.completeSignIn();
     await expect(active.getAccessToken()).resolves.toBe(
       "synthetic-access-token",
     );
     await expect(anonymous.getAccessToken()).resolves.toBeNull();
   });
 
-  it("removes expired state and treats it as anonymous", async () => {
+  it("discards untracked state when no browser session has been established", async () => {
     const fake = fakeManager(user({ expiresAt: 1 }));
     const session = new OidcSession(
       environment,
@@ -183,6 +200,28 @@ describe("OidcSession", () => {
 
     await expect(session.restore()).resolves.toBeNull();
     expect(fake.observations.removeCalls).toBe(1);
+  });
+
+  it("renews once for simultaneous activity without renewing an idle tab", async () => {
+    const fake = fakeManager(user({ expiresAt: 1 }));
+    const session = new OidcSession(
+      environment,
+      window.sessionStorage,
+      fake.manager,
+    );
+    await session.completeSignIn();
+    await expect(session.getAccessToken()).resolves.toBeNull();
+    expect(fake.manager.signinSilent).not.toHaveBeenCalled();
+
+    const [first, second, token] = await Promise.all([
+      session.restore(true),
+      session.restore(true),
+      session.getAccessToken(),
+    ]);
+    expect(first?.user.subject).toBe("synthetic-user-001");
+    expect(second).toEqual(first);
+    expect(token).toBe("synthetic-access-token");
+    expect(fake.manager.signinSilent).toHaveBeenCalledTimes(1);
   });
 
   it("starts sign-in only with a validated protected return path", async () => {
@@ -249,18 +288,8 @@ describe("OidcSession", () => {
     );
 
     const unsubscribe = session.onSessionChanged(() => undefined);
-    expect(fake.observations.addedEvents).toEqual([
-      "loaded",
-      "unloaded",
-      "signedOut",
-      "expired",
-    ]);
+    expect(fake.observations.addedEvents).toEqual(["loaded", "unloaded"]);
     unsubscribe();
-    expect(fake.observations.removedEvents).toEqual([
-      "loaded",
-      "unloaded",
-      "signedOut",
-      "expired",
-    ]);
+    expect(fake.observations.removedEvents).toEqual(["loaded", "unloaded"]);
   });
 });
