@@ -277,6 +277,18 @@ const french: Record<string, string> = {
   "Domain knowledge": "Connaissance d’un domaine",
   Constraint: "Contrainte",
   "Keep preference": "Retenir la préférence",
+  "Approved role families": "Familles de postes retenues",
+  "Suggest roles from your saved profile":
+    "Suggérer des postes à partir du profil enregistré",
+  "No role families could be suggested from your saved profile.":
+    "Aucune famille de postes n’a pu être suggérée à partir du profil enregistré.",
+  "Role suggestions are unavailable. You can still add your own.":
+    "Les suggestions d’intitulés sont indisponibles. Tu peux saisir les tiens.",
+  "Keep {{role}}": "Retenir {{role}}",
+  "The title reflects a role family in your career direction.":
+    "L’intitulé correspond à une famille de postes de ton projet professionnel.",
+  "Alignment with your career direction is unverified.":
+    "L’alignement avec ton projet professionnel reste à vérifier.",
   "Confirm as profile evidence": "Confirmer comme fait du profil",
   Remove: "Retirer",
   "Hybrid cadence (optional)": "Rythme hybride (facultatif)",

@@ -15,6 +15,7 @@ export interface ProfilePort {
   save(input: ProfileItemInput, itemId?: string): Promise<ProfileItem>;
   getSearchCriteria(): Promise<SearchCriteriaSnapshot | null>;
   suggestCareerDirection(text: string): Promise<readonly DirectionSuggestion[]>;
+  suggestRoleFamilies(): Promise<readonly string[]>;
   saveSearchCriteria(
     input: SearchCriteriaInput,
     idempotencyKey: string,

@@ -122,6 +122,10 @@ class FakeProfile implements ProfilePort {
     ]);
   }
 
+  suggestRoleFamilies() {
+    return Promise.resolve(["Renewable Energy Analyst", "Project Coordinator"]);
+  }
+
   save(input: ProfileItemInput, itemId?: string): Promise<ProfileItem> {
     this.saveCalls.push({ input, ...(itemId === undefined ? {} : { itemId }) });
     if (this.saveError !== null) return Promise.reject(this.saveError);
@@ -344,6 +348,27 @@ describe("ProfilePage", () => {
     });
   });
 
+  it("includes only selected role families in the saved search", async () => {
+    const profile = new FakeProfile([]);
+    renderProfile(profile);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: /suggest roles from/i }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: /keep renewable energy analyst/i,
+      }),
+    );
+    await user.type(screen.getByLabelText(/^locations/i), "Paris");
+    await user.type(screen.getByLabelText(/contract types/i), "CDI");
+    await user.click(screen.getByRole("button", { name: /activate search/i }));
+    expect(profile.searchSaveCalls[0]?.input.targetRoles).toEqual([]);
+    expect(profile.searchSaveCalls[0]?.input.directionRoleFamilies).toEqual([
+      "Renewable Energy Analyst",
+    ]);
+  });
+
   it("rejects incomplete search criteria before transport", async () => {
     const profile = new FakeProfile([]);
     renderProfile(profile);
@@ -445,6 +470,7 @@ describe("ProfilePage", () => {
       save: vi.fn(),
       getSearchCriteria: vi.fn(),
       suggestCareerDirection: vi.fn(),
+      suggestRoleFamilies: vi.fn(),
       saveSearchCriteria: vi.fn(),
       setSearchState: vi.fn(),
     };
