@@ -124,7 +124,36 @@ const hybridCadence = z.discriminatedUnion("unit", [
   }),
 ]);
 
+const directionSuggestionSchema = z.object({
+  kind: z.enum([
+    "target_role",
+    "target_sector",
+    "objective",
+    "work_preference",
+    "achievement",
+    "responsibility",
+    "domain_knowledge",
+    "constraint",
+  ]),
+  excerpt: z.string().trim().min(1).max(400),
+});
+export const directionSelectionSchema = directionSuggestionSchema.extend({
+  label: z.string().trim().min(1).max(400),
+});
+export const directionSuggestionsSchema = z.object({
+  suggestions: directionSuggestionSchema.array().max(20),
+});
+const careerDirectionSchema = z.object({
+  text: z.string().trim().min(1).max(4000),
+  preferences: directionSelectionSchema.array().max(20),
+  confirmedEvidence: directionSelectionSchema.array().max(20),
+});
+export type DirectionSuggestion = z.infer<typeof directionSuggestionSchema>;
+export type DirectionSelection = z.infer<typeof directionSelectionSchema>;
+export type CareerDirection = z.infer<typeof careerDirectionSchema>;
+
 export const searchCriteriaInputSchema = z.object({
+  careerDirection: careerDirectionSchema.optional(),
   targetRoles: z.array(z.string().trim().min(1).max(200)).max(20),
   locations: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
   remotePolicy: z.enum(["remote", "hybrid", "onsite", "any"]),

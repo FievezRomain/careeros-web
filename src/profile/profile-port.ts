@@ -1,4 +1,5 @@
 import type {
+  DirectionSuggestion,
   ProfileItem,
   ProfileItemInput,
   SearchCriteriaInput,
@@ -13,6 +14,7 @@ export interface ProfilePort {
   list(): Promise<readonly ProfileItem[]>;
   save(input: ProfileItemInput, itemId?: string): Promise<ProfileItem>;
   getSearchCriteria(): Promise<SearchCriteriaSnapshot | null>;
+  suggestCareerDirection(text: string): Promise<readonly DirectionSuggestion[]>;
   saveSearchCriteria(
     input: SearchCriteriaInput,
     idempotencyKey: string,

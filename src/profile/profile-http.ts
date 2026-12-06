@@ -1,8 +1,10 @@
 import type { AccessTokenPort } from "../auth/session";
 import {
+  directionSuggestionsSchema,
   profileItemPageSchema,
   profileItemSchema,
   searchCriteriaSnapshotSchema,
+  type DirectionSuggestion,
   type ProfileItem,
   type ProfileItemInput,
   type SearchCriteriaInput,
@@ -68,6 +70,24 @@ export class HttpProfile implements ProfilePort {
     );
     if (response.status === 404) return null;
     return this.#searchCriteria(await this.#json(response));
+  }
+
+  async suggestCareerDirection(
+    text: string,
+  ): Promise<readonly DirectionSuggestion[]> {
+    const response = await this.#request(
+      "/v1/profile/search-criteria/direction-suggestions",
+      {
+        method: "POST",
+        body: JSON.stringify({ text }),
+      },
+    );
+    const parsed = directionSuggestionsSchema.safeParse(
+      await this.#json(response),
+    );
+    if (!parsed.success)
+      throw new ProfileUnavailableError("Invalid career-direction response.");
+    return parsed.data.suggestions;
   }
 
   async saveSearchCriteria(
