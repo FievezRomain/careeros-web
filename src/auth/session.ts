@@ -15,7 +15,7 @@ export type CompletedSignIn = Readonly<{
 export type SessionListener = () => void;
 
 export interface SessionPort {
-  restore(): Promise<AuthenticatedSession | null>;
+  restore(active?: boolean): Promise<AuthenticatedSession | null>;
   beginSignIn(returnTo: string): Promise<void>;
   completeSignIn(): Promise<CompletedSignIn>;
   signOut(): Promise<void>;
