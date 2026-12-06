@@ -215,38 +215,44 @@ describe("ProfilePage", () => {
     ]);
   });
 
-  it("shows the explicit default schedule and activates daily search", async () => {
-    const profile = new FakeProfile([]);
-    renderProfile(profile);
-    const user = userEvent.setup();
+  it.each(["Backend Engineer", ""])(
+    "activates daily search with role hint %j",
+    async (role) => {
+      const profile = new FakeProfile([]);
+      renderProfile(profile);
+      const user = userEvent.setup();
 
-    expect(
-      await screen.findByText(/not active · default schedule/i),
-    ).not.toBeNull();
-    expect(screen.getByText(/Europe\/Paris 08:00–10:00/)).not.toBeNull();
-    await user.type(screen.getByLabelText(/target roles/i), "Backend Engineer");
-    await user.type(screen.getByLabelText(/^locations/i), "Paris, Remote");
-    await user.type(screen.getByLabelText(/contract types/i), "CDI");
-    await user.click(screen.getByRole("button", { name: /activate search/i }));
+      expect(
+        await screen.findByText(/not active · default schedule/i),
+      ).not.toBeNull();
+      expect(screen.getByText(/Europe\/Paris 08:00–10:00/)).not.toBeNull();
+      const roleHints = screen.getByLabelText(/role hints/i);
+      if (role) await user.type(roleHints, role);
+      await user.type(screen.getByLabelText(/^locations/i), "Paris, Remote");
+      await user.type(screen.getByLabelText(/contract types/i), "CDI");
+      await user.click(
+        screen.getByRole("button", { name: /activate search/i }),
+      );
 
-    expect((await screen.findByRole("status")).textContent).toMatch(
-      /automatic search criteria saved/i,
-    );
-    expect(screen.getByText(/active · criteria version 1/i)).not.toBeNull();
-    expect(profile.searchSaveCalls).toHaveLength(1);
-    expect(profile.searchSaveCalls[0]?.input).toMatchObject({
-      targetRoles: ["Backend Engineer"],
-      locations: ["Paris", "Remote"],
-      contractTypes: ["CDI"],
-      minimumScore: 70,
-      schedule: {
-        timezone: "Europe/Paris",
-        windowStart: "08:00",
-        windowEnd: "10:00",
-      },
-    });
-    expect(profile.searchSaveCalls[0]?.idempotencyKey).toMatch(/^search-/);
-  });
+      expect((await screen.findByRole("status")).textContent).toMatch(
+        /automatic search criteria saved/i,
+      );
+      expect(screen.getByText(/active · criteria version 1/i)).not.toBeNull();
+      expect(profile.searchSaveCalls).toHaveLength(1);
+      expect(profile.searchSaveCalls[0]?.input).toMatchObject({
+        targetRoles: role ? [role] : [],
+        locations: ["Paris", "Remote"],
+        contractTypes: ["CDI"],
+        minimumScore: 70,
+        schedule: {
+          timezone: "Europe/Paris",
+          windowStart: "08:00",
+          windowEnd: "10:00",
+        },
+      });
+      expect(profile.searchSaveCalls[0]?.idempotencyKey).toMatch(/^search-/);
+    },
+  );
 
   it("pauses an active search and explains rematch-relevant changes", async () => {
     const profile = new FakeProfile([]);

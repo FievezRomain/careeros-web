@@ -259,7 +259,7 @@ const french: Record<string, string> = {
   "Resume search": "Reprendre la recherche",
   "Role, skill, experience, location, work-preference and criteria changes request rematching. Contact and presentation changes do not.":
     "Les modifications de poste, compétence, expérience, lieu, préférence de travail et critères relancent la correspondance. Les modifications de contact et de présentation ne la relancent pas.",
-  "Target roles": "Postes recherchés",
+  "Role hints": "Intitulés indicatifs",
   "Comma separated": "Séparés par des virgules",
   Locations: "Lieux",
   "Remote policy": "Politique de télétravail",
