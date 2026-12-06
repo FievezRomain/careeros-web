@@ -12,10 +12,17 @@ const reasons: Record<Recommendation["reason"], string> = {
   excluded: "This opportunity matches one of your exclusions.",
   criteria_mismatch: "This opportunity falls outside your search criteria.",
   criteria_unknown: "Some search criteria could not be verified.",
+  hybrid_cadence_mismatch: "Required hybrid cadence is incompatible.",
   hard_conflict: "A confirmed conflict blocks eligibility.",
   insufficient_evidence: "There is insufficient evidence to calculate a score.",
   external_to_verify: "The source has not provided verified full text.",
   below_threshold: "The score falls below your recommendation threshold.",
+};
+
+export const cadenceDetails = {
+  matches: "Hybrid cadence matches your preference.",
+  differs: "Hybrid cadence differs from your preference.",
+  unknown: "Hybrid cadence to verify.",
 };
 
 const statuses = {
@@ -85,6 +92,9 @@ export function MatchExplanation({
           : t("{{score}}% match", { score })}
       </p>
       <p>{t(reasons[recommendation.reason])}</p>
+      {recommendation.hybridCadenceFit && (
+        <p>{t(cadenceDetails[recommendation.hybridCadenceFit])}</p>
+      )}
       <p>
         {t(
           "{{assessed}} of {{total}} requirements assessed. Earned {{earned}} of {{weight}} assessed weight.",

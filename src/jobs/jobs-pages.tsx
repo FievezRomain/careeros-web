@@ -11,7 +11,7 @@ import {
   type Job,
   type Recommendation,
 } from "./jobs-http";
-import { MatchExplanation } from "./match-explanation";
+import { MatchExplanation, cadenceDetails } from "./match-explanation";
 
 type ReadState<T> =
   { key: string; result: T } | { key: string; error: JobsError };
@@ -184,7 +184,8 @@ export function RecommendationsPage() {
             ) : (
               <ul className="job-list">
                 {items.map((recommendation) => {
-                  const { groupId, title, employer, match } = recommendation;
+                  const { groupId, title, employer, match, hybridCadenceFit } =
+                    recommendation;
                   return (
                     <JobRow
                       key={groupId}
@@ -198,6 +199,9 @@ export function RecommendationsPage() {
                           ? t("Score unavailable")
                           : t("{{score}}% match", { score: match.score })}
                       </strong>
+                      {hybridCadenceFit && (
+                        <span>{t(cadenceDetails[hybridCadenceFit])}</span>
+                      )}
                       <ResumeAction recommendation={recommendation} />
                     </JobRow>
                   );

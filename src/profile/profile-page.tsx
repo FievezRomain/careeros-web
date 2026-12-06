@@ -230,6 +230,7 @@ export function ProfilePage() {
       )}
 
       <SearchCriteriaPanel
+        key={state.search?.criteriaVersionId ?? "new-search"}
         snapshot={state.search}
         onSave={saveSearch}
         onTransition={transitionSearch}
@@ -302,10 +303,21 @@ function listField(form: FormData, name: string): string[] {
 }
 
 function searchDraftFromForm(form: FormData): unknown {
+  const remotePolicy = field(form, "remotePolicy");
+  const cadenceDays = field(form, "cadenceDays");
   return {
     targetRoles: listField(form, "targetRoles"),
     locations: listField(form, "locations"),
-    remotePolicy: field(form, "remotePolicy"),
+    remotePolicy,
+    ...(remotePolicy === "hybrid" && cadenceDays !== ""
+      ? {
+          hybridCadence: {
+            unit: field(form, "cadenceUnit"),
+            days: Number(cadenceDays),
+            strength: field(form, "cadenceStrength"),
+          },
+        }
+      : {}),
     contractTypes: listField(form, "contractTypes"),
     exclusions: listField(form, "exclusions"),
     minimumScore: Number(field(form, "minimumScore")),
@@ -327,6 +339,10 @@ function SearchCriteriaPanel({
   onTransition(state: "active" | "paused"): Promise<void>;
 }>) {
   const { locale, t } = useI18n();
+  const [remotePolicy, setRemotePolicy] = useState(
+    snapshot?.criteria.remotePolicy ?? "any",
+  );
+  const savedCadence = snapshot?.criteria.hybridCadence;
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [message, setMessage] = useState("");
   const schedule = snapshot?.schedule ?? {
@@ -441,7 +457,18 @@ function SearchCriteriaPanel({
           {t("Remote policy")}
           <select
             name="remotePolicy"
-            defaultValue={snapshot?.criteria.remotePolicy ?? "any"}
+            value={remotePolicy}
+            onChange={(event) => {
+              const mode = event.currentTarget.value;
+              if (
+                mode === "any" ||
+                mode === "remote" ||
+                mode === "hybrid" ||
+                mode === "onsite"
+              ) {
+                setRemotePolicy(mode);
+              }
+            }}
           >
             <option value="any">{t("Any")}</option>
             <option value="remote">{t("Remote")}</option>
@@ -449,6 +476,46 @@ function SearchCriteriaPanel({
             <option value="onsite">{t("On-site")}</option>
           </select>
         </label>
+        {remotePolicy === "hybrid" && (
+          <fieldset>
+            <legend>{t("Hybrid cadence (optional)")}</legend>
+            <label>
+              {t("Cadence unit")}
+              <select
+                name="cadenceUnit"
+                defaultValue={savedCadence?.unit ?? "remote_days_per_week"}
+              >
+                <option value="remote_days_per_week">
+                  {t("Minimum remote days per week")}
+                </option>
+                <option value="onsite_days_per_month">
+                  {t("Maximum on-site days per month")}
+                </option>
+              </select>
+            </label>
+            <label>
+              {t("Number of days")}
+              <input
+                name="cadenceDays"
+                type="number"
+                min="0"
+                max="31"
+                step="1"
+                defaultValue={savedCadence?.days ?? ""}
+              />
+            </label>
+            <label>
+              {t("Cadence strength")}
+              <select
+                name="cadenceStrength"
+                defaultValue={savedCadence?.strength ?? "preferred"}
+              >
+                <option value="preferred">{t("Preferred")}</option>
+                <option value="required">{t("Required")}</option>
+              </select>
+            </label>
+          </fieldset>
+        )}
         <label>
           {t("Contract types")} <span>{t("Comma separated")}</span>
           <input

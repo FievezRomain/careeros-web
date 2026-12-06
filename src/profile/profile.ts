@@ -111,10 +111,24 @@ export const searchScheduleSchema = z
     path: ["windowEnd"],
   });
 
+const hybridCadence = z.discriminatedUnion("unit", [
+  z.object({
+    unit: z.literal("remote_days_per_week"),
+    days: z.number().int().min(0).max(7),
+    strength: z.enum(["preferred", "required"]),
+  }),
+  z.object({
+    unit: z.literal("onsite_days_per_month"),
+    days: z.number().int().min(0).max(31),
+    strength: z.enum(["preferred", "required"]),
+  }),
+]);
+
 export const searchCriteriaInputSchema = z.object({
   targetRoles: z.array(z.string().trim().min(1).max(200)).max(20),
   locations: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
   remotePolicy: z.enum(["remote", "hybrid", "onsite", "any"]),
+  hybridCadence: hybridCadence.optional(),
   contractTypes: z.array(z.string().trim().min(1).max(100)).min(1).max(10),
   exclusions: z.array(z.string().trim().min(1).max(200)).max(30),
   minimumScore: z.number().int().min(0).max(100),

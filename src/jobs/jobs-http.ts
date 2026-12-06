@@ -66,6 +66,7 @@ const recommendationSummary = z.object({
   title: z.string().min(1),
   employer: z.string().nullable(),
   state: z.enum(["active", "inactive", "unassessed"]),
+  hybridCadenceFit: z.enum(["matches", "differs", "unknown"]).optional(),
   match: matches.extend({ score: score.nullable() }),
 });
 const recommendation = recommendationSummary.extend({
@@ -79,6 +80,7 @@ const recommendation = recommendationSummary.extend({
     "excluded",
     "criteria_mismatch",
     "criteria_unknown",
+    "hybrid_cadence_mismatch",
     "hard_conflict",
     "insufficient_evidence",
     "external_to_verify",
