@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { CareerDirectionField } from "./career-direction";
 
 import {
   inputFromItem,
@@ -234,6 +235,7 @@ export function ProfilePage() {
         snapshot={state.search}
         onSave={saveSearch}
         onTransition={transitionSearch}
+        onSuggestDirection={(text) => profile.suggestCareerDirection(text)}
       />
 
       <div className="profile-layout">
@@ -302,7 +304,7 @@ function listField(form: FormData, name: string): string[] {
     .filter((value) => value.length > 0);
 }
 
-function searchDraftFromForm(form: FormData): unknown {
+function searchDraftFromForm(form: FormData) {
   const remotePolicy = field(form, "remotePolicy");
   const cadenceDays = field(form, "cadenceDays");
   return {
@@ -333,16 +335,27 @@ function SearchCriteriaPanel({
   snapshot,
   onSave,
   onTransition,
+  onSuggestDirection,
 }: Readonly<{
   snapshot: SearchCriteriaSnapshot | null;
   onSave(input: SearchCriteriaInput): Promise<void>;
   onTransition(state: "active" | "paused"): Promise<void>;
+  onSuggestDirection: React.ComponentProps<
+    typeof CareerDirectionField
+  >["onSuggest"];
 }>) {
   const { locale, t } = useI18n();
   const [remotePolicy, setRemotePolicy] = useState(
     snapshot?.criteria.remotePolicy ?? "any",
   );
   const savedCadence = snapshot?.criteria.hybridCadence;
+  const [direction, setDirection] = useState(
+    snapshot?.criteria.careerDirection ?? {
+      text: "",
+      preferences: [],
+      confirmedEvidence: [],
+    },
+  );
   const [status, setStatus] = useState<"idle" | "saving" | "error">("idle");
   const [message, setMessage] = useState("");
   const schedule = snapshot?.schedule ?? {
@@ -353,9 +366,10 @@ function SearchCriteriaPanel({
 
   const submit = (event: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
     event.preventDefault();
-    const parsed = searchCriteriaInputSchema.safeParse(
-      searchDraftFromForm(new FormData(event.currentTarget)),
-    );
+    const parsed = searchCriteriaInputSchema.safeParse({
+      ...searchDraftFromForm(new FormData(event.currentTarget)),
+      ...(direction.text.trim() ? { careerDirection: direction } : {}),
+    });
     if (!parsed.success) {
       setStatus("error");
       setMessage(
@@ -446,6 +460,13 @@ function SearchCriteriaPanel({
             defaultValue={snapshot?.criteria.targetRoles.join(", ") ?? ""}
           />
         </label>
+        <div className="wide-field">
+          <CareerDirectionField
+            value={direction}
+            onChange={setDirection}
+            onSuggest={onSuggestDirection}
+          />
+        </div>
         <label>
           {t("Locations")} <span>{t("Comma separated")}</span>
           <input

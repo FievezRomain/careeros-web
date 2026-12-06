@@ -115,6 +115,13 @@ class FakeProfile implements ProfilePort {
     return this.searchResult;
   }
 
+  suggestCareerDirection() {
+    return Promise.resolve([
+      { kind: "objective" as const, excerpt: "Move into renewables" },
+      { kind: "responsibility" as const, excerpt: "Led incident response" },
+    ]);
+  }
+
   save(input: ProfileItemInput, itemId?: string): Promise<ProfileItem> {
     this.saveCalls.push({ input, ...(itemId === undefined ? {} : { itemId }) });
     if (this.saveError !== null) return Promise.reject(this.saveError);
@@ -303,6 +310,40 @@ describe("ProfilePage", () => {
     });
   });
 
+  it("saves only the career-direction evidence selected by the owner", async () => {
+    const profile = new FakeProfile([]);
+    renderProfile(profile);
+    const user = userEvent.setup();
+    const note = "Move into renewables. Led incident response.";
+    await user.type(await screen.findByLabelText(/career direction/i), note);
+    await user.click(
+      screen.getByRole("button", { name: /suggest preferences/i }),
+    );
+    expect(await screen.findByLabelText(/career objective/i)).not.toBeNull();
+    const responsibility = screen.getByLabelText("Responsibility");
+    await user.clear(responsibility);
+    await user.type(responsibility, "Incident response leadership");
+    await user.click(
+      screen.getByRole("button", { name: /confirm as profile evidence/i }),
+    );
+    expect(profile.searchSaveCalls).toHaveLength(0);
+
+    await user.type(screen.getByLabelText(/^locations/i), "Paris");
+    await user.type(screen.getByLabelText(/contract types/i), "CDI");
+    await user.click(screen.getByRole("button", { name: /activate search/i }));
+    expect(profile.searchSaveCalls[0]?.input.careerDirection).toEqual({
+      text: note,
+      preferences: [],
+      confirmedEvidence: [
+        {
+          kind: "responsibility",
+          excerpt: "Led incident response",
+          label: "Incident response leadership",
+        },
+      ],
+    });
+  });
+
   it("rejects incomplete search criteria before transport", async () => {
     const profile = new FakeProfile([]);
     renderProfile(profile);
@@ -403,6 +444,7 @@ describe("ProfilePage", () => {
         Promise.reject(new ProfileAccessDeniedError("secret token detail")),
       save: vi.fn(),
       getSearchCriteria: vi.fn(),
+      suggestCareerDirection: vi.fn(),
       saveSearchCriteria: vi.fn(),
       setSearchState: vi.fn(),
     };
