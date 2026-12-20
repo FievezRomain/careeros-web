@@ -22,7 +22,7 @@ jobs:
       pull-requests: read
     steps:
       - id: drafter
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         with:
           dry-run: true
           commitish: ${{ github.ref }}
@@ -138,7 +138,7 @@ jobs:
           fi
       - id: initial_release
         if: ${{ steps.baseline.outputs.initial == 'true' }}
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         with:
           name: v0.1.0
           tag: v0.1.0
@@ -148,7 +148,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - id: next_release
         if: ${{ steps.baseline.outputs.initial == 'false' }}
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         with:
           publish: true
         env:
